@@ -410,10 +410,10 @@ def main():
 
     # ---------------- buildings
     bt = load("buildings", ["id", "names", "height", "num_floors", "class", "facade_color", "has_parts", "geometry"])
-    pt = load("parts", ["building_id", "height", "min_height", "num_floors", "geometry"])
+    pt = load("parts", ["building_id", "names", "height", "min_height", "num_floors", "geometry"])
     parts_by = {}
-    for bid, h, mh, f, g in zip(*[pt.column(k).to_pylist() for k in ("building_id", "height", "min_height", "num_floors", "geometry")]):
-        parts_by.setdefault(bid, []).append((h, mh, f, to_local(wkb.loads(g))))
+    for bid, pn, h, mh, f, g in zip(*[pt.column(k).to_pylist() for k in ("building_id", "names", "height", "min_height", "num_floors", "geometry")]):
+        parts_by.setdefault(bid, []).append((h, mh, f, to_local(wkb.loads(g)), pn and pn.get("primary")))
 
     recs = []  # dicts
     names = []
@@ -468,7 +468,7 @@ def main():
         gs = [ground(x, z) for x, z in coords[::max(1, len(coords) // 24)]] + [ground(c.x, c.y)]
         gmin, gmean = min(gs), float(np.mean(gs))
         if cb.is_custom(nm):
-            crecs, csp = cb.build(nm, G, gmin, gmean, with_spires=True)
+            crecs, csp = cb.build(nm, G, gmin, gmean, with_spires=True, parts=parts_by.get(bid))
             for r in crecs:
                 add_rec([r["poly"].simplify(0.2, preserve_topology=True)], r["bottom"], r["top"], r["mat"], r["color"], r["roof"], nm)
             spires.extend(csp)
@@ -530,7 +530,7 @@ def main():
         parts = parts_by.get(bid) if hp else None
         if parts:
             parts_area = sum(p[3].area for p in parts)
-            for ph, pmh, pf, pg in parts:
+            for ph, pmh, pf, pg, _pn in parts:
                 phh = ph if ph else (pf * 3.6 + 1.5 if pf else (8 if nm == "Litchfield Towers Complex" else height))
                 bottom = gmean + (pmh or 0) if pmh else gmin - 1.0
                 add_rec(polys(pg.simplify(0.2, preserve_topology=True)), bottom, gmean + phh, mat, color, 0, nm)

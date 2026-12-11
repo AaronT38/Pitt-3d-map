@@ -1,4 +1,4 @@
-from shapely.geometry import Polygon, box
+from shapely.geometry import Point, Polygon, box
 
 import custom_buildings as cb
 
@@ -60,3 +60,50 @@ def test_unknown_building_is_not_custom():
     assert not cb.is_custom("Some Random Hall")
     assert cb.is_custom("Mervis Hall") is False  # recolour only, handled by style table
     assert cb.STYLE["Mervis Hall"]["mat"] == cb.BLACK_GLASS
+
+
+def test_hillman_books_stack_askew_with_green_roof():
+    G = rect(0, 0, 80, 80)
+    recs = cb.build("Hillman Library", G, gmin=0, gmean=0)
+    books = sorted([r for r in recs if r["mat"] == cb.GLASS_CLEAR], key=lambda r: r["bottom"])
+    assert len(books) == 3
+    for a, b in zip(books, books[1:]):
+        assert b["bottom"] > a["bottom"] and b["bottom"] >= a["top"]  # stacked
+        assert b["poly"].symmetric_difference(a["poly"]).area > 30  # offset / askew, not flush
+    covers = [r for r in recs if r["mat"] == cb.PLAIN_STONE]
+    assert len(covers) == 3 and max(covers, key=lambda r: r["top"])["roof"] & cb.GREEN
+    assert 14 < max(r["top"] for r in covers) < 16.5  # ~49'8" addition
+    # books run back into the old block so the two are joined
+    old = [r for r in recs if r["mat"] == cb.FINS]
+    assert any(b["poly"].intersection(o["poly"]).area > 20 for b in books for o in old)
+
+
+def _circle(cx, cz, r):
+    return Point(cx, cz).buffer(r, 32)
+
+
+def test_litchfield_twenty_sided_striped_towers():
+    G = rect(0, 0, 120, 40)
+    parts = [(60.4, None, 19, _circle(20, 20, 13.5), "Litchfield Tower A"),
+             (68.4, None, 22, _circle(60, 20, 13.5), "Litchfield Tower B"),
+             (52.0, None, 16, _circle(100, 20, 13.5), "Litchfield Tower C"),
+             (None, None, None, rect(30, 10, 50, 30), "Litchfield Towers lobby")]
+    recs = cb.build("Litchfield Towers Complex", G, gmin=0, gmean=0, parts=parts)
+    cores = [r for r in recs if r["mat"] == cb.TOWER]
+    assert len(cores) == 3 and all(len(r["poly"].exterior.coords) == 21 for r in cores)
+    assert sorted(round(r["top"], 1) for r in cores) == [52.0, 60.4, 68.4]
+    piers = [r for r in recs if r["mat"] == cb.PLAIN_STONE and r["poly"].area < 2]
+    assert len(piers) == 60
+    podium = [r for r in recs if r["mat"] == cb.BRUTALIST]
+    assert podium and all(r["top"] < 10 for r in podium)
+
+
+def test_lawrence_recessed_base_and_hall_block():
+    G = rect(0, 0, 60, 40)
+    recs = cb.build("David Lawrence Hall", G, gmin=0, gmean=0, parts=[(None, None, 3, rect(0, 0, 30, 40), None)])
+    base = [r for r in recs if r["mat"] == cb.GLASS]
+    upper = [r for r in recs if r["mat"] == cb.BRUTALIST]
+    hall = [r for r in recs if r["mat"] == cb.BOARD]
+    assert base and upper and hall
+    assert base[0]["poly"].area < upper[0]["poly"].area and upper[0]["roof"] & cb.CAP_BOTTOM
+    assert hall[0]["top"] > upper[0]["top"]

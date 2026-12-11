@@ -64,4 +64,14 @@ describe('landmark geometry features', () => {
     const plain = buildBuildings([box(r, { roof: ROOF.GABLE, top: 30 })]).shingle
     expect(top(steep)).toBeLessThan(top(plain)) // eaves lower -> steeper roof
   })
+  it('green-roof flag paints the roof green even on stone', () => {
+    const { roof } = buildBuildings([box(sq, { mat: M.PLAIN_STONE, roof: ROOF.GREEN, color: [244, 242, 236] })])
+    const c = roof.getAttribute('color').array
+    for (let i = 0; i < c.length; i += 3) expect(c[i + 1]).toBeGreaterThan(c[i] * 1.2)
+  })
+  it('new tower and board-formed materials get their own wall meshes', () => {
+    const { walls } = buildBuildings([box(sq, { mat: M.TOWER }), box(sq, { mat: M.BOARD })])
+    expect(walls[M.TOWER]).toBeTruthy()
+    expect(walls[M.BOARD]).toBeTruthy()
+  })
 })

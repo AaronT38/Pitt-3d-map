@@ -175,6 +175,19 @@ export function makeTextures() {
     px(g, 4, 11, 3, 1, '#a8b6c6'); px(g, 18, 18, 4, 1, '#a8b6c6')
     px(g, 0, 28, 32, 1, '#2c2e34')
   })
+  // 17 Litchfield tower facet: precast spandrel, one small punched window per room per floor
+  T[17] = makeTex(16, 16, (g) => {
+    px(g, 0, 0, 16, 16, gray(232))
+    px(g, 5, 4, 6, 8, '#2e3846'); px(g, 5, 4, 6, 1, '#4e5e74'); px(g, 4, 12, 8, 1, gray(196))
+    px(g, 0, 15, 16, 1, gray(214))
+  })
+  // 18 board-formed concrete, windowless (David Lawrence Hall lecture block)
+  T[18] = makeTex(32, 32, (g) => {
+    px(g, 0, 0, 32, 32, gray(226))
+    for (let y = 0; y < 32; y += 4) px(g, 0, y, 32, 1, gray(208))
+    for (let i = 0; i < 60; i++) px(g, (rnd() * 32) | 0, (rnd() * 32) | 0, 2, 1, gray(212 + ((rnd() * 22) | 0)))
+    px(g, 0, 0, 1, 32, gray(196)); px(g, 0, 30, 32, 2, gray(190))
+  })
   T.roof = makeTex(16, 16, (g) => {
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(g, x, y, 1, 1, gray(205 + ((rnd() * 30) | 0)))
     px(g, 0, 0, 16, 1, gray(240)); px(g, 0, 0, 1, 16, gray(240))

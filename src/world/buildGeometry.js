@@ -3,15 +3,15 @@ import { MeshBuffer } from './meshBuffer.js'
 
 const BAY = 4.0 // metres per window bay (texture repeat, u)
 const FLOOR = 3.6 // metres per storey (texture repeat, v)
-export const MATS = 17
+export const MATS = 19
 // Facade materials (ids shared with tools/custom_buildings.py)
-export const M = { BRICK: 0, STONE: 1, SIDING: 2, GLASS: 3, CONCRETE: 4, GLASSHOUSE: 5, PARKING: 6, BRUTALIST: 7, GOTHIC: 8, CHAPEL: 9, CLASSICAL: 10, ARENA: 11, ARENA_DRUM: 12, FINS: 13, GLASS_CLEAR: 14, PLAIN_STONE: 15, BLACK_GLASS: 16 }
+export const M = { BRICK: 0, STONE: 1, SIDING: 2, GLASS: 3, CONCRETE: 4, GLASSHOUSE: 5, PARKING: 6, BRUTALIST: 7, GOTHIC: 8, CHAPEL: 9, CLASSICAL: 10, ARENA: 11, ARENA_DRUM: 12, FINS: 13, GLASS_CLEAR: 14, PLAIN_STONE: 15, BLACK_GLASS: 16, TOWER: 17, BOARD: 18 }
 // Roof flags (shared with the bake)
-export const ROOF = { GABLE: 1, STEEP: 2, CAP_BOTTOM: 4, DOME: 8 }
+export const ROOF = { GABLE: 1, STEEP: 2, CAP_BOTTOM: 4, DOME: 8, GREEN: 16 }
 // Per-material bay width (u repeat) and whether v spans the whole wall instead of repeating per storey.
-const BAYW = { 7: 4, 8: 3, 9: 6, 10: 4.5, 11: 4, 12: 3, 13: 3, 14: 2 }
+const BAYW = { 7: 4, 8: 3, 9: 6, 10: 4.5, 11: 4, 12: 3, 13: 3, 14: 2, 17: 4.19, 18: 6 }
 const FULL_V = new Set([M.CHAPEL, M.CLASSICAL, M.ARENA_DRUM])
-const FLOORH = { 7: 4.8, 11: 4.5 }
+const FLOORH = { 7: 4.8, 11: 4.5, 17: 3.1, 18: 5 }
 const STONEY = new Set([M.STONE, M.GOTHIC, M.CHAPEL, M.CLASSICAL, M.PLAIN_STONE])
 
 export const lin = (c) => {
@@ -121,9 +121,10 @@ export function buildBuildings(buildings, spires = []) {
     const all = shell.concat(...holes)
     let faces
     try { faces = THREE.ShapeUtils.triangulateShape(contour, hv) } catch { faces = [] }
-    const rc = STONEY.has(b.mat) ? lin(scale(b.color, 0.92))
+    const rc = b.roof & ROOF.GREEN ? lin([92, 128, 66])
+      : STONEY.has(b.mat) ? lin(scale(b.color, 0.92))
       : b.mat === M.GLASS ? lin(scale(b.color, 0.7))
-      : b.mat === M.BRUTALIST || b.mat === M.FINS || b.mat === M.GLASS_CLEAR ? lin(scale(b.color, 0.85))
+      : b.mat === M.BRUTALIST || b.mat === M.FINS || b.mat === M.GLASS_CLEAR || b.mat === M.TOWER || b.mat === M.BOARD ? lin(scale(b.color, 0.85))
       : b.mat === M.ARENA || b.mat === M.ARENA_DRUM ? lin([214, 212, 206])
       : b.mat === M.BLACK_GLASS ? lin([44, 44, 48])
       : lin(ROOF_GREYS[hash % ROOF_GREYS.length])

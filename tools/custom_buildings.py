@@ -12,10 +12,11 @@ from shapely.geometry import MultiPolygon, Polygon
 
 # facade materials (must match src/world/buildGeometry.js / src/render/textures.js)
 BRICK, STONE, SIDING, GLASS, CONCRETE, GLASSHOUSE, PARKING = range(7)
-BRUTALIST, GOTHIC, CHAPEL, CLASSICAL, ARENA, ARENA_DRUM, FINS, GLASS_CLEAR, PLAIN_STONE, BLACK_GLASS = range(7, 17)
+(BRUTALIST, GOTHIC, CHAPEL, CLASSICAL, ARENA, ARENA_DRUM, FINS, GLASS_CLEAR, PLAIN_STONE, BLACK_GLASS,
+ TOWER, BOARD) = range(7, 19)
 
 # roof flags
-GABLE, STEEP, CAP_BOTTOM, DOME = 1, 2, 4, 8
+GABLE, STEEP, CAP_BOTTOM, DOME, GREEN = 1, 2, 4, 8, 16
 
 LIMESTONE = (214, 206, 188)
 
@@ -23,7 +24,6 @@ LIMESTONE = (214, 206, 188)
 STYLE = {
     "Cathedral of Learning": dict(mat=GOTHIC, color=LIMESTONE),
     "Mervis Hall": dict(mat=BLACK_GLASS, color=(255, 255, 255)),
-    "Litchfield Towers Complex": dict(mat=FINS, color=(220, 216, 206)),
     "Stephen Foster Memorial": dict(mat=GOTHIC, color=LIMESTONE),
     "Wesley W. Posvar Hall": dict(mat=BRUTALIST, color=(208, 200, 184)),
     "Benedum Hall": dict(mat=BRUTALIST, color=(196, 190, 178)),
@@ -73,24 +73,45 @@ def _quad(c, u, v, u0, u1, v0, v1):
     return Polygon([P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)])
 
 
+def _rot_quad(c, u, v, u0, u1, v0, v1, deg, pivot):
+    """_quad rotated by `deg` about the (u, v) point `pivot`."""
+    q = _quad(c, u, v, u0, u1, v0, v1)
+    px, pz = c[0] + u[0] * pivot[0] + v[0] * pivot[1], c[1] + u[1] * pivot[0] + v[1] * pivot[1]
+    return affinity.rotate(q, deg, origin=(px, pz))
+
+
+# Hillman's 2025 entry addition (GBBN): glass volumes "stacked like books" up to level 3, ~15 m,
+# with a green roof terrace on top. Each book: (u0, u1, v0, v1, rotation deg, height m).
+# u runs west along Forbes from the NE corner, v south along Schenley Drive.
+HILLMAN_BOOKS = [(0.0, 30.0, 0.0, 24.0, 0.0, 5.0),
+                 (-3.0, 30.0, 1.5, 22.0, 6.0, 4.8),
+                 (2.5, 34.0, -4.0, 25.0, -5.0, 5.0)]
+HILLMAN_CREAM = (226, 222, 210)
+
+
 def hillman(G, gmin, gmean):
-    # 2024-25 addition: stacked glass volumes at the corner of Forbes Ave and Schenley Drive (NE).
     c, (u, Lu), (v, Lv) = _corner_frame(G, (1, -1))
-    # u, v point from the NE corner back along the north (Forbes) and east (Schenley Dr) faces
-    along_forbes, along_schenley = min(42, Lu * 0.5), min(34, Lv * 0.45)
-    carve = _quad(c, u, v, -1, along_forbes, -1, along_schenley)
+    k = min(1.0, Lu * 0.5 / 36, Lv * 0.45 / 30)  # shrink on small test footprints
     out = []
+    # the original 1968 block keeps its fins and wraps behind the books: only the plaza corner is cut,
+    # and the books run several metres into the old mass so the two read as one building
+    carve = _quad(c, u, v, -1, 24 * k, -1, 18 * k)
     core = G.difference(carve)
     for p in polys(core):
-        out.append(_rec(p, gmin - 1, gmean + 19.5, FINS, (226, 222, 210)))
+        out.append(_rec(p, gmin - 1, gmean + 19.5, FINS, HILLMAN_CREAM))
     for p in polys(core.buffer(-16, join_style=2)):
-        out.append(_rec(p, gmean + 19.5, gmean + 24, FINS, (226, 222, 210)))
-    # recessed, darker ground floor
-    out.append(_rec(_quad(c, u, v, 2.5, along_forbes, 2.5, along_schenley), gmin - 1, gmean + 4.8, GLASS, (70, 84, 96)))
-    # middle glass volume flush with the streets
-    out.append(_rec(_quad(c, u, v, 0, along_forbes, 0, along_schenley), gmean + 4.8, gmean + 11.6, GLASS_CLEAR, (206, 224, 236), CAP_BOTTOM))
-    # top volume shifted and cantilevered out toward the plaza / Schenley Drive
-    out.append(_rec(_quad(c, u, v, 4, along_forbes - 2, -5, along_schenley - 8), gmean + 11.6, gmean + 18.2, GLASS_CLEAR, (214, 230, 240), CAP_BOTTOM))
+        out.append(_rec(p, gmean + 19.5, gmean + 24, FINS, HILLMAN_CREAM))
+    y = gmin - 1
+    pivot = (16 * k, 12 * k)
+    for i, (u0, u1, v0, v1, deg, h) in enumerate(HILLMAN_BOOKS):
+        book = _rot_quad(c, u, v, u0 * k, u1 * k, v0 * k, v1 * k, deg, pivot)
+        y1 = (gmean if i == 0 else y) + h - 0.9
+        tint = (196, 214, 228) if i == 0 else (210, 228, 240)
+        out.append(_rec(book, y, y1, GLASS_CLEAR, tint, CAP_BOTTOM if i else 0))
+        # white "cover" slab on top of each book, a touch larger so the edges read
+        top_roof = GREEN if i == len(HILLMAN_BOOKS) - 1 else 0
+        out.append(_rec(book.buffer(0.6, join_style=2), y1, y1 + 0.9, PLAIN_STONE, (246, 244, 238), CAP_BOTTOM | top_roof))
+        y = y1 + 0.9
     return out
 
 
@@ -184,22 +205,76 @@ def heinz_chapel(G, gmin, gmean, with_spires=False):
     return (recs, spires) if with_spires else recs
 
 
+def _fluted_tower(cx, cz, r, y0, y1, sides=20):
+    """20-sided Litchfield-style tower: faceted core plus a full-height precast stripe at every corner."""
+    ang0 = math.pi / sides
+    core = Polygon([(cx + r * math.cos(ang0 + 2 * math.pi * i / sides), cz + r * math.sin(ang0 + 2 * math.pi * i / sides))
+                    for i in range(sides)])
+    out = [_rec(core, y0, y1, TOWER, (222, 220, 214))]
+    for i in range(sides):
+        a = ang0 + 2 * math.pi * i / sides
+        ox, oz = math.cos(a), math.sin(a)  # outward
+        tx, tz = -oz, ox
+        w, d0, d1 = 0.45, -0.3, 0.55
+        pier = Polygon([(cx + ox * (r + dd) + tx * s * w, cz + oz * (r + dd) + tz * s * w)
+                        for s, dd in ((-1, d0), (1, d0), (1, d1), (-1, d1))])
+        out.append(_rec(pier, y0, y1 + 0.8, PLAIN_STONE, (238, 236, 230)))
+    # mechanical penthouse
+    pent = Polygon([(cx + r * 0.45 * math.cos(2 * math.pi * i / 8), cz + r * 0.45 * math.sin(2 * math.pi * i / 8)) for i in range(8)])
+    out.append(_rec(pent, y1, y1 + 3.2, PLAIN_STONE, (200, 198, 192)))
+    return out
+
+
+def litchfield(G, gmin, gmean, parts=None):
+    # Deeter & Ritchey 1963: three 20-sided towers (A 19, B 22, C 16 storeys) on a low lobby podium.
+    towers = [p for p in (parts or []) if (p[4] or "").startswith("Litchfield Tower ")]
+    podium = G
+    out = []
+    for h, mh, f, g, nm in towers:
+        r = math.sqrt(g.area / math.pi)
+        c = g.centroid
+        top = gmean + (h if h else (f or 16) * 3.0 + 2)
+        out += _fluted_tower(c.x, c.y, r, gmin - 1, top)
+        podium = podium.difference(c.buffer(r - 0.5, 20))
+    for p in polys(podium):
+        if p.area > 20:
+            out.append(_rec(p, gmin - 1, gmean + 7.5, BRUTALIST, (204, 198, 186)))
+    return out
+
+
+def lawrence(G, gmin, gmean, parts=None):
+    # David Lawrence Hall (1968, brutalist): glazed, recessed ground floor under a concrete upper storey;
+    # the big lecture halls rise as a windowless board-formed block.
+    col = (206, 200, 188)
+    out = [_rec(p, gmin - 1, gmean + 4.4, GLASS, (86, 98, 110)) for p in polys(G.buffer(-2.6, join_style=2))]
+    out += [_rec(p, gmean + 4.4, gmean + 9.4, BRUTALIST, col, CAP_BOTTOM) for p in polys(G)]
+    halls = [p[3] for p in (parts or []) if (p[2] or 0) >= 3]
+    for g in halls:
+        for p in polys(g.intersection(G).buffer(-1.0, join_style=2)):
+            out.append(_rec(p, gmean + 9.4, gmean + 14.4, BOARD, col))
+    return out
+
+
 BUILDERS = {
     "Hillman Library": hillman,
     "Wesley W. Posvar Hall": posvar,
     "Petersen Events Center": petersen,
     "Soldiers and Sailors Memorial Hall": soldiers_sailors,
     "Heinz Memorial Chapel": heinz_chapel,
+    "Litchfield Towers Complex": litchfield,
+    "David Lawrence Hall": lawrence,
 }
+TAKES_PARTS = {litchfield, lawrence}
 
 
 def is_custom(name):
     return name in BUILDERS
 
 
-def build(name, G, gmin, gmean, with_spires=False):
+def build(name, G, gmin, gmean, with_spires=False, parts=None):
+    """parts: [(height, min_height, floors, local polygon, name)] from Overture building_part."""
     f = BUILDERS[name]
     if f is heinz_chapel:
         return f(G, gmin, gmean, with_spires=with_spires)
-    recs = f(G, gmin, gmean)
+    recs = f(G, gmin, gmean, parts=parts) if f in TAKES_PARTS else f(G, gmin, gmean)
     return (recs, []) if with_spires else recs

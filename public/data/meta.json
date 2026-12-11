@@ -30,51 +30,51 @@
  },
  "buildings": {
   "file": "buildings.json",
-  "count": 42366,
+  "count": 42432,
   "layout": {
    "ringCount": {
     "offset": 0,
-    "length": 42366,
+    "length": 42432,
     "type": "uint8"
    },
    "ringLen": {
-    "offset": 42368,
-    "length": 42381,
+    "offset": 42432,
+    "length": 42450,
     "type": "uint16"
    },
    "coords": {
-    "offset": 127132,
-    "length": 384310,
+    "offset": 127332,
+    "length": 385108,
     "type": "int16"
    },
    "bottom": {
-    "offset": 895752,
-    "length": 42366,
+    "offset": 897548,
+    "length": 42432,
     "type": "float32"
    },
    "top": {
-    "offset": 1065216,
-    "length": 42366,
+    "offset": 1067276,
+    "length": 42432,
     "type": "float32"
    },
    "mat": {
-    "offset": 1234680,
-    "length": 42366,
+    "offset": 1237004,
+    "length": 42432,
     "type": "uint8"
    },
    "roof": {
-    "offset": 1277048,
-    "length": 42366,
+    "offset": 1279436,
+    "length": 42432,
     "type": "uint8"
    },
    "color": {
-    "offset": 1319416,
-    "length": 127098,
+    "offset": 1321868,
+    "length": 127296,
     "type": "uint8"
    },
    "name": {
-    "offset": 1446516,
-    "length": 42366,
+    "offset": 1449164,
+    "length": 42432,
     "type": "int16"
    }
   },
