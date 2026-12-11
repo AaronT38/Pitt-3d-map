@@ -107,3 +107,30 @@ def test_lawrence_recessed_base_and_hall_block():
     assert base and upper and hall
     assert base[0]["poly"].area < upper[0]["poly"].area and upper[0]["roof"] & cb.CAP_BOTTOM
     assert hall[0]["top"] > upper[0]["top"]
+
+
+def test_frick_limestone_with_terracotta_hips_and_cupola():
+    G = rect(0, 0, 60, 45)
+    recs = cb.build("Frick Fine Arts Building", G, gmin=0, gmean=0)
+    assert all(r["mat"] == cb.RENAISSANCE and r["roof"] & cb.HIP for r in recs)
+    cup = [r for r in recs if r["roof"] & cb.PEAK]
+    assert len(cup) == 1 and len(cup[0]["poly"].exterior.coords) == 9  # octagon
+    assert cup[0]["poly"].centroid.y < G.centroid.y  # toward the plaza (north) side
+    assert cup[0]["top"] > max(r["top"] for r in recs if r is not cup[0])
+
+
+def test_hamerschlag_temple_and_smokestack_on_east_front():
+    G = rect(0, 0, 60, 50)
+    recs = cb.build("Hamerschlag Hall", G, gmin=0, gmean=0)
+    stack = max(recs, key=lambda r: r["top"])
+    temple = [r for r in recs if r["roof"] & cb.DOME]
+    assert len(temple) == 1 and temple[0]["mat"] == cb.CLASSICAL
+    assert stack["poly"].area < 15 and stack["bottom"] >= temple[0]["bottom"]
+    assert temple[0]["poly"].centroid.x > G.centroid.x
+
+
+def test_cmu_brick_style_and_gates_name_fix():
+    import landmarks
+    assert cb.STYLE["Baker Hall"]["mat"] == cb.HORNBOSTEL
+    assert landmarks.name_fix(729, 97, 2445) == "Gates Center for Computer Science"
+    assert landmarks.name_fix(729, 97, 100) is None and landmarks.name_fix(0, 0, 5000) is None

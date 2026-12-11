@@ -188,6 +188,39 @@ export function makeTextures() {
     for (let i = 0; i < 60; i++) px(g, (rnd() * 32) | 0, (rnd() * 32) | 0, 2, 1, gray(212 + ((rnd() * 22) | 0)))
     px(g, 0, 0, 1, 32, gray(196)); px(g, 0, 30, 32, 2, gray(190))
   })
+  // 19 Hornbostel brick (CMU): variegated buff brick, terra-cotta string course, segmental-arched windows.
+  //    Drawn in true colour (buildings using it are tinted white).
+  T[19] = makeTex(32, 32, (g) => {
+    const buff = ['#dcc08a', '#d2b47c', '#e2c896', '#c9a970', '#d8ba84']
+    for (let y = 0; y < 32; y += 2) for (let x = (y / 2) % 2 ? -3 : 0; x < 32; x += 6) px(g, x, y, 6, 2, buff[(rnd() * buff.length) | 0])
+    for (let y = 1; y < 32; y += 2) px(g, 0, y, 32, 1, '#b8996a')
+    px(g, 0, 0, 32, 3, '#c8784e'); px(g, 0, 3, 32, 1, '#9c5a3a') // terra-cotta band
+    px(g, 9, 9, 14, 17, '#2c3442'); px(g, 10, 8, 12, 1, '#2c3442'); px(g, 12, 7, 8, 1, '#2c3442')
+    px(g, 8, 7, 2, 2, '#c8784e'); px(g, 22, 7, 2, 2, '#c8784e'); px(g, 14, 5, 4, 2, '#c8784e') // arch + keystone
+    px(g, 15, 9, 1, 17, '#e8e0cc'); px(g, 9, 17, 14, 1, '#e8e0cc') // mullions
+    px(g, 8, 26, 16, 2, '#c8784e') // sill
+    px(g, 10, 10, 3, 1, '#5a6a80')
+  })
+  // 20 Renaissance limestone (Frick Fine Arts): round-arched windows with keystones, string course
+  T[20] = makeTex(32, 48, (g) => {
+    px(g, 0, 0, 32, 48, '#eee8da')
+    for (let y = 0; y < 48; y += 6) px(g, 0, y, 32, 1, '#d8d0bc')
+    px(g, 0, 44, 32, 4, '#e2dac6'); px(g, 0, 43, 32, 1, '#c4bca8')
+    px(g, 10, 16, 12, 22, '#323a46'); px(g, 11, 13, 10, 3, '#323a46'); px(g, 13, 11, 6, 2, '#323a46')
+    px(g, 9, 13, 2, 3, '#d6cdb6'); px(g, 21, 13, 2, 3, '#d6cdb6'); px(g, 11, 10, 2, 2, '#d6cdb6'); px(g, 19, 10, 2, 2, '#d6cdb6')
+    px(g, 15, 8, 2, 3, '#fbf8f0') // keystone
+    px(g, 15, 13, 1, 25, '#cfc6b0'); px(g, 8, 38, 16, 2, '#d6cdb6')
+    px(g, 0, 0, 3, 48, '#f6f2e8'); px(g, 29, 0, 3, 48, '#f6f2e8') // pilasters
+  })
+  // 21 zinc / metal panel with irregular strip windows (Gates and Hillman Centers)
+  T[21] = makeTex(32, 32, (g) => {
+    px(g, 0, 0, 32, 32, '#8a8884')
+    for (let x = 0; x < 32; x += 4) px(g, x, 0, 1, 32, '#76746f')
+    for (let y = 0; y < 32; y += 8) px(g, 0, y, 32, 1, '#9c9a95')
+    px(g, 2, 10, 18, 6, '#2a3240'); px(g, 2, 10, 18, 1, '#55657a')
+    px(g, 14, 22, 16, 5, '#2a3240'); px(g, 14, 22, 16, 1, '#55657a')
+    px(g, 24, 3, 6, 4, '#2a3240')
+  })
   T.roof = makeTex(16, 16, (g) => {
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(g, x, y, 1, 1, gray(205 + ((rnd() * 30) | 0)))
     px(g, 0, 0, 16, 1, gray(240)); px(g, 0, 0, 1, 16, gray(240))

@@ -13,10 +13,11 @@ from shapely.geometry import MultiPolygon, Polygon
 # facade materials (must match src/world/buildGeometry.js / src/render/textures.js)
 BRICK, STONE, SIDING, GLASS, CONCRETE, GLASSHOUSE, PARKING = range(7)
 (BRUTALIST, GOTHIC, CHAPEL, CLASSICAL, ARENA, ARENA_DRUM, FINS, GLASS_CLEAR, PLAIN_STONE, BLACK_GLASS,
- TOWER, BOARD) = range(7, 19)
+ TOWER, BOARD, HORNBOSTEL, RENAISSANCE, ZINC) = range(7, 22)
 
 # roof flags
-GABLE, STEEP, CAP_BOTTOM, DOME, GREEN = 1, 2, 4, 8, 16
+GABLE, STEEP, CAP_BOTTOM, DOME, GREEN, HIP, PEAK = 1, 2, 4, 8, 16, 32, 64
+# HIP: terracotta hipped roof inset from the walls; PEAK: hip rises to (nearly) a point
 
 LIMESTONE = (214, 206, 188)
 
@@ -27,6 +28,19 @@ STYLE = {
     "Stephen Foster Memorial": dict(mat=GOTHIC, color=LIMESTONE),
     "Wesley W. Posvar Hall": dict(mat=BRUTALIST, color=(208, 200, 184)),
     "Benedum Hall": dict(mat=BRUTALIST, color=(196, 190, 178)),
+    # Carnegie Mellon: Hornbostel's buff "factory" brick with terra-cotta trim (textures carry true colour)
+    **{n: dict(mat=HORNBOSTEL, color=(255, 255, 255)) for n in (
+        "Baker Hall", "Porter Hall", "Doherty Hall", "College of Fine Arts", "Hamburg Hall", "Posner Hall",
+        "Hall of the Arts", "Cyert Hall", "Warner Hall", "Smith Hall", "Newell-Simon Hall", "Purnell Center for the Arts",
+        "Cohon University Center", "Scott Hall", "Roberts Engineering Hall", "ANSYS Hall", "Scaife Hall",
+        "Facilities Management Services Building", "TCS Hall", "Collaborative Innovation Center")},
+    "Margaret Morrison Carnegie Hall": dict(mat=HORNBOSTEL, color=(246, 236, 224)),  # variegated brick
+    "Wean Hall": dict(mat=BRUTALIST, color=(188, 186, 180)),
+    "Hunt Library": dict(mat=GLASS, color=(214, 220, 226)),  # 1961 aluminium-and-glass box
+    "Gates Center for Computer Science": dict(mat=ZINC, color=(255, 255, 255)),
+    "Hillman Center for Future Generation Technologies": dict(mat=ZINC, color=(255, 255, 255)),
+    "Tepper School of Business": dict(mat=GLASS, color=(226, 232, 236)),
+    "Mellon Institute": dict(mat=CLASSICAL, color=LIMESTONE),  # 62 monolithic limestone columns
 }
 
 
@@ -255,6 +269,37 @@ def lawrence(G, gmin, gmean, parts=None):
     return out
 
 
+def frick_fine_arts(G, gmin, gmean):
+    # Renaissance villa after the Villa Giulia: white limestone, terracotta hipped roofs,
+    # octagonal cupola (~45 ft) over the entrance rotunda facing Schenley Plaza (north).
+    eaves = gmean + 12.0
+    out = [_rec(p, gmin - 1, eaves, RENAISSANCE, (255, 255, 255), HIP) for p in polys(G)]
+    c = G.centroid
+    # rotunda sits on the north (plaza) side: step from the centroid toward the north face
+    north = min(G.exterior.coords, key=lambda p: p[1])
+    rx, rz = c.x + (north[0] - c.x) * 0.35, c.y + (north[1] - c.y) * 0.35
+    r = 6.0
+    oct_ = Polygon([(rx + r * math.cos(math.pi / 8 + i * math.pi / 4), rz + r * math.sin(math.pi / 8 + i * math.pi / 4))
+                    for i in range(8)])
+    out.append(_rec(oct_, eaves - 1, gmean + 18.5, RENAISSANCE, (255, 255, 255), HIP | PEAK))
+    return out
+
+
+def hamerschlag(G, gmin, gmean):
+    # Hornbostel brick block at the head of the Mall; on its east front the cylindrical
+    # "Temple of Venus" colonnade, pierced by the round brick smokestack.
+    top = gmean + 20
+    out = [_rec(p, gmin - 1, top, HORNBOSTEL, (255, 255, 255)) for p in polys(G)]
+    c = G.centroid
+    east = max(G.exterior.coords, key=lambda p: p[0])
+    tx, tz = c.x + (east[0] - c.x) * 0.6, c.y + (east[1] - c.y) * 0.6
+    ring = lambda r, n=20: Polygon([(tx + r * math.cos(2 * math.pi * i / n), tz + r * math.sin(2 * math.pi * i / n)) for i in range(n)])
+    out.append(_rec(ring(8.0), top, top + 2.0, PLAIN_STONE, (232, 210, 160)))  # podium
+    out.append(_rec(ring(7.0), top + 2.0, top + 10.0, CLASSICAL, (236, 220, 184), DOME))  # colonnade + dome
+    out.append(_rec(ring(1.9, 12), top + 10.0, top + 26.0, HORNBOSTEL, (255, 255, 255)))  # smokestack
+    return out
+
+
 BUILDERS = {
     "Hillman Library": hillman,
     "Wesley W. Posvar Hall": posvar,
@@ -263,6 +308,8 @@ BUILDERS = {
     "Heinz Memorial Chapel": heinz_chapel,
     "Litchfield Towers Complex": litchfield,
     "David Lawrence Hall": lawrence,
+    "Frick Fine Arts Building": frick_fine_arts,
+    "Hamerschlag Hall": hamerschlag,
 }
 TAKES_PARTS = {litchfield, lawrence}
 

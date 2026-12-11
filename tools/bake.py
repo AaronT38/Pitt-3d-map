@@ -453,6 +453,8 @@ def main():
             G = G.buffer(0)
         nm = nmd and nmd.get("primary")
         c = G.centroid
+        if nm is None:
+            nm = landmarks.name_fix(c.x, c.y, G.area)
         if not OUTER.contains(c.x, c.y):
             continue
         in_detail = detail.contains(c)

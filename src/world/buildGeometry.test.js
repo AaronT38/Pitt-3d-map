@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildBuildings, M, ROOF } from './buildGeometry.js'
+import { buildBuildings, insetRing, M, ROOF } from './buildGeometry.js'
 
 const box = (ring, extra = {}) => ({ rings: [ring], bottom: 0, top: 10, mat: 0, roof: 0, color: [200, 100, 80], name: -1, ...extra })
 
@@ -73,5 +73,23 @@ describe('landmark geometry features', () => {
     const { walls } = buildBuildings([box(sq, { mat: M.TOWER }), box(sq, { mat: M.BOARD })])
     expect(walls[M.TOWER]).toBeTruthy()
     expect(walls[M.BOARD]).toBeTruthy()
+  })
+  it('insetRing moves every corner inward by d for either winding', () => {
+    for (const r of [sq, sq.slice().reverse()]) {
+      const inn = insetRing(r, 2)
+      for (const [x, z] of inn) { expect(x).toBeCloseTo(x < 5 ? 2 : 8); expect(z).toBeCloseTo(z < 5 ? 2 : 8) }
+    }
+  })
+  it('hipped roofs go to the tile mesh, rise above the eaves, and face up', () => {
+    const r = [[0, 0], [30, 0], [30, 14], [0, 14]]
+    const { shingle } = buildBuildings([box(r, { roof: ROOF.HIP, mat: M.RENAISSANCE })])
+    const n = shingle.getAttribute('normal').array, p = shingle.getAttribute('position').array
+    let maxY = 0
+    for (let i = 0; i < n.length; i += 3) { expect(n[i + 1]).toBeGreaterThan(0); maxY = Math.max(maxY, p[i + 1]) }
+    expect(maxY).toBeGreaterThan(11.5)
+    const peak = buildBuildings([box(r, { roof: ROOF.HIP | ROOF.PEAK })]).shingle.getAttribute('position').array
+    let pk = 0
+    for (let i = 1; i < peak.length; i += 3) pk = Math.max(pk, peak[i])
+    expect(pk).toBeGreaterThan(maxY) // pointed hip rises higher
   })
 })

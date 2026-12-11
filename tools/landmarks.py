@@ -12,6 +12,8 @@ geo.HEIGHT_OVERRIDES.update({
     "Biomedical Science Tower and BST South": 62,
     "Forbes Tower": 55,
     "Mellon Institute": 30,
+    "Hunt Library": 18,
+    "Gates Center for Computer Science": 26,
     "Carnegie Museum of Natural History": 24,
     "Carnegie Museum of Art": 22,
     "Carnegie Library of Pittsburgh - Main (Oakland)": 22,
@@ -51,3 +53,15 @@ STONE = {
 SPIRES = {
     "Saint Paul Cathedral Parish": (75, "twin"),
 }
+
+
+# Footprints the map data leaves unnamed: (x, z, min area, name). The named "Gates Center" outline
+# in the data is a 106 m2 fragment; the real massing is the unnamed footprint beside it.
+NAME_FIXES = [(728, 96, 1500, "Gates Center for Computer Science")]
+
+
+def name_fix(x, z, area):
+    for fx, fz, amin, name in NAME_FIXES:
+        if (x - fx) ** 2 + (z - fz) ** 2 < 15 ** 2 and area >= amin:
+            return name
+    return None

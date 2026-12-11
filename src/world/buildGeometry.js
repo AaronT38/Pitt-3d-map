@@ -3,15 +3,15 @@ import { MeshBuffer } from './meshBuffer.js'
 
 const BAY = 4.0 // metres per window bay (texture repeat, u)
 const FLOOR = 3.6 // metres per storey (texture repeat, v)
-export const MATS = 19
+export const MATS = 22
 // Facade materials (ids shared with tools/custom_buildings.py)
-export const M = { BRICK: 0, STONE: 1, SIDING: 2, GLASS: 3, CONCRETE: 4, GLASSHOUSE: 5, PARKING: 6, BRUTALIST: 7, GOTHIC: 8, CHAPEL: 9, CLASSICAL: 10, ARENA: 11, ARENA_DRUM: 12, FINS: 13, GLASS_CLEAR: 14, PLAIN_STONE: 15, BLACK_GLASS: 16, TOWER: 17, BOARD: 18 }
+export const M = { BRICK: 0, STONE: 1, SIDING: 2, GLASS: 3, CONCRETE: 4, GLASSHOUSE: 5, PARKING: 6, BRUTALIST: 7, GOTHIC: 8, CHAPEL: 9, CLASSICAL: 10, ARENA: 11, ARENA_DRUM: 12, FINS: 13, GLASS_CLEAR: 14, PLAIN_STONE: 15, BLACK_GLASS: 16, TOWER: 17, BOARD: 18, HORNBOSTEL: 19, RENAISSANCE: 20, ZINC: 21 }
 // Roof flags (shared with the bake)
-export const ROOF = { GABLE: 1, STEEP: 2, CAP_BOTTOM: 4, DOME: 8, GREEN: 16 }
+export const ROOF = { GABLE: 1, STEEP: 2, CAP_BOTTOM: 4, DOME: 8, GREEN: 16, HIP: 32, PEAK: 64 }
 // Per-material bay width (u repeat) and whether v spans the whole wall instead of repeating per storey.
-const BAYW = { 7: 4, 8: 3, 9: 6, 10: 4.5, 11: 4, 12: 3, 13: 3, 14: 2, 17: 4.19, 18: 6 }
+const BAYW = { 7: 4, 8: 3, 9: 6, 10: 4.5, 11: 4, 12: 3, 13: 3, 14: 2, 17: 4.19, 18: 6, 19: 4, 20: 4.5, 21: 6 }
 const FULL_V = new Set([M.CHAPEL, M.CLASSICAL, M.ARENA_DRUM])
-const FLOORH = { 7: 4.8, 11: 4.5, 17: 3.1, 18: 5 }
+const FLOORH = { 7: 4.8, 11: 4.5, 17: 3.1, 18: 5, 19: 4.2, 20: 6, 21: 3.8 }
 const STONEY = new Set([M.STONE, M.GOTHIC, M.CHAPEL, M.CLASSICAL, M.PLAIN_STONE])
 
 export const lin = (c) => {
@@ -75,6 +75,48 @@ function dome(mb, ring, y0, col) {
     }
 }
 
+/**
+ * Inset a ring by d along each corner's mitre (inward for either orientation).
+ * Mitres are capped at 3d so sharp corners don't shoot across the footprint.
+ */
+export function insetRing(ring, d) {
+  const n = ring.length, s = Math.sign(signedArea(ring)) || 1
+  return ring.map((p, i) => {
+    const a = ring[(i + n - 1) % n], b = ring[(i + 1) % n]
+    const e1 = [p[0] - a[0], p[1] - a[1]], e2 = [b[0] - p[0], b[1] - p[1]]
+    const l1 = Math.hypot(...e1) || 1, l2 = Math.hypot(...e2) || 1
+    // left-hand normals point inward for a CCW (positive area) ring
+    const n1 = [-e1[1] / l1 * s, e1[0] / l1 * s], n2 = [-e2[1] / l2 * s, e2[0] / l2 * s]
+    let mx = n1[0] + n2[0], mz = n1[1] + n2[1]
+    const dot = n1[0] * n2[0] + n1[1] * n2[1]
+    let k = d / Math.max(1 + dot, 1e-3) // mitre length factor
+    const ml = Math.hypot(mx, mz) * k
+    if (ml > 3 * d) k *= (3 * d) / ml
+    return [p[0] + mx * k, p[1] + mz * k]
+  })
+}
+
+/** Hipped roof: slopes from the wall top up to an inset ring, flat (or pointed) above it. */
+function hipRoof(S, ring, y0, peak, col) {
+  let area = Math.abs(signedArea(ring)), per = 0
+  for (let i = 0; i < ring.length; i++) { const q = ring[(i + 1) % ring.length]; per += Math.hypot(q[0] - ring[i][0], q[1] - ring[i][1]) }
+  const w = (2 * area) / per // ~ inradius-ish width measure
+  const d = peak ? 0.92 * w : Math.min(4, 0.45 * w)
+  const h = d * (peak ? 0.9 : 0.55)
+  const inner = insetRing(ring, d)
+  const P = (p, y) => [p[0], y, p[1], p[0] / 3, p[1] / 3 + y / 3]
+  for (let i = 0; i < ring.length; i++) {
+    const j = (i + 1) % ring.length
+    upTri(S, P(ring[i], y0), P(ring[j], y0), P(inner[j], y0 + h), col)
+    upTri(S, P(ring[i], y0), P(inner[j], y0 + h), P(inner[i], y0 + h), col)
+  }
+  let faces
+  try { faces = THREE.ShapeUtils.triangulateShape(inner.map((p) => new THREE.Vector2(p[0], p[1])), []) } catch { faces = [] }
+  for (const [a, b, c] of faces) upTri(S, P(inner[a], y0 + h), P(inner[b], y0 + h), P(inner[c], y0 + h), col)
+}
+
+const TERRACOTTA = [176, 92, 62]
+
 const ROOF_GREYS = [[150, 148, 144], [128, 128, 130], [170, 166, 158], [112, 110, 108], [186, 182, 174]]
 const SHINGLES = [[78, 70, 68], [62, 62, 68], [104, 62, 52], [86, 92, 96], [70, 58, 50]]
 
@@ -127,6 +169,8 @@ export function buildBuildings(buildings, spires = []) {
       : b.mat === M.BRUTALIST || b.mat === M.FINS || b.mat === M.GLASS_CLEAR || b.mat === M.TOWER || b.mat === M.BOARD ? lin(scale(b.color, 0.85))
       : b.mat === M.ARENA || b.mat === M.ARENA_DRUM ? lin([214, 212, 206])
       : b.mat === M.BLACK_GLASS ? lin([44, 44, 48])
+      : b.mat === M.ZINC ? lin([98, 98, 100])
+      : b.mat === M.HORNBOSTEL ? lin([150, 146, 140])
       : lin(ROOF_GREYS[hash % ROOF_GREYS.length])
     const T = (p, y) => [p[0], y, p[1], p[0] / 8, p[1] / 8]
     if (b.roof & ROOF.CAP_BOTTOM) {
@@ -135,6 +179,10 @@ export function buildBuildings(buildings, spires = []) {
     }
     if (b.roof & ROOF.DOME) {
       dome(R, shell, b.top, rc)
+      return
+    }
+    if (b.roof & ROOF.HIP) {
+      hipRoof(S, shell, b.top, b.roof & ROOF.PEAK, lin(TERRACOTTA))
       return
     }
     const y = b.top
