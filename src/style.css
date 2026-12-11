@@ -1,0 +1,38 @@
+* { box-sizing: border-box; }
+html, body, #root, .app { margin: 0; height: 100%; overflow: hidden; background: #c6d3dc; }
+body { font: 13px/1.35 ui-monospace, Menlo, Consolas, 'Courier New', monospace; color: #f3f0e6; }
+.app canvas { display: block; }
+.app.pixelated canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+.panel {
+  position: fixed; background: rgba(18, 26, 38, 0.78); border: 2px solid #8aa0b8; padding: 8px 10px;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45); text-shadow: 1px 1px 0 #000; user-select: none;
+}
+.tl { top: 12px; left: 12px; width: 360px; max-width: calc(100vw - 24px); }
+.tr { top: 12px; right: 12px; display: flex; gap: 6px; }
+.help { bottom: 12px; left: 12px; max-width: 420px; }
+.help div { margin-top: 3px; }
+.title { font-weight: bold; letter-spacing: 2px; color: #ffd76a; margin-bottom: 6px; }
+.tag { float: right; background: #1d3a6b; color: #e8b04a; padding: 0 6px; border: 1px solid #e8b04a; letter-spacing: 1px; }
+.row { margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row b { color: #9fc3ff; font-weight: normal; margin-right: 6px; }
+.dim { color: #b7c2cc; }
+.small { font-size: 11px; margin-top: 8px !important; }
+kbd { background: #2c3a4e; border: 1px solid #8aa0b8; padding: 0 4px; color: #fff; font: inherit; }
+select, button {
+  font: inherit; color: #f3f0e6; background: #1d3a6b; border: 2px solid #e8b04a; padding: 4px 8px; cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
+}
+select { max-width: 240px; }
+button:hover, select:hover { background: #27508f; }
+.compass { position: relative; height: 20px; background: rgba(0, 0, 0, 0.35); border: 1px solid #5d7086; overflow: hidden; }
+.compass span { position: absolute; top: 2px; transform: translateX(-50%); color: #8fa3b5; }
+.compass span.major { color: #fff; font-weight: bold; }
+.compass i { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px solid #e8b04a; }
+.crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; background: #fff; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+.hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(18, 26, 38, 0.8); border: 2px solid #e8b04a; padding: 6px 12px; pointer-events: none; }
+.overlay { position: fixed; inset: 0; display: grid; place-items: center; background: #1b2433; }
+.card { text-align: center; color: #f3f0e6; width: 340px; }
+.card h1 { color: #e8b04a; letter-spacing: 6px; font-size: 28px; margin: 0 0 6px; text-shadow: 3px 3px 0 #1d3a6b; }
+.bar { height: 14px; border: 2px solid #8aa0b8; margin: 18px 0 8px; }
+.bar div { height: 100%; background: repeating-linear-gradient(90deg, #e8b04a 0 8px, #c99434 8px 12px); transition: width 0.2s; }
+.compass em { position: absolute; right: 4px; top: 2px; font-style: normal; color: #e8b04a; background: rgba(0,0,0,0.6); padding: 0 3px; }

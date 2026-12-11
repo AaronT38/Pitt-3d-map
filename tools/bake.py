@@ -501,7 +501,11 @@ def main():
                     rc = rc[1:] + rc[:1]
                 pp = [Polygon(rc)]
         if not in_detail:
-            pp = [Polygon(p.exterior) for p in pp]
+            out_pp = []
+            for p in pp:
+                mrr = p.minimum_rotated_rectangle
+                out_pp.append(mrr if mrr.area > 0 and p.area / mrr.area > 0.78 else Polygon(p.exterior))
+            pp = out_pp
         parts = parts_by.get(bid) if hp else None
         if parts:
             parts_area = sum(p[3].area for p in parts)

@@ -16,7 +16,7 @@ geo.HEIGHT_OVERRIDES.update({
     "Carnegie Museum of Art": 22,
     "Carnegie Library of Pittsburgh - Main (Oakland)": 22,
     "Carnegie Music Hall": 24,
-    "Phipps Conservatory": 12,
+    "Phipps Conservatory": 10,
     "Heinz Memorial Chapel": 22,
     "Petersen Events Center": 26,
     "Litchfield Towers Complex": 8,
