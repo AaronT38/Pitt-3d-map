@@ -59,12 +59,25 @@ export function Player({ world }) {
     }
     const ku = (e) => s.keys.delete(e.code)
     const blur = () => s.keys.clear()
-    const mm = (e) => {
-      if (document.pointerLockElement !== dom) return
-      s.yaw -= e.movementX * 0.0022
-      s.pitch = Math.max(-1.5, Math.min(1.5, s.pitch - e.movementY * 0.0022))
+    // Mouse look: pointer lock when the browser allows it, otherwise click-and-drag.
+    let drag = null
+    const look = (dx, dy) => {
+      s.yaw -= dx * 0.0022
+      s.pitch = Math.max(-1.5, Math.min(1.5, s.pitch - dy * 0.0022))
     }
-    const click = () => { if (document.pointerLockElement !== dom) dom.requestPointerLock?.() }
+    const mm = (e) => {
+      if (document.pointerLockElement === dom) look(e.movementX, e.movementY)
+      else if (drag) { look(e.clientX - drag[0], e.clientY - drag[1]); drag = [e.clientX, e.clientY] }
+    }
+    const md = (e) => { if (document.pointerLockElement !== dom) drag = [e.clientX, e.clientY] }
+    const mu = () => { drag = null }
+    const click = () => {
+      if (document.pointerLockElement === dom) return
+      try {
+        const r = dom.requestPointerLock?.()
+        r?.catch?.(() => hud.set({ lockRefused: true }))
+      } catch { hud.set({ lockRefused: true }) }
+    }
     const plc = () => { const locked = document.pointerLockElement === dom; if (!locked) s.keys.clear(); hud.set({ locked }) }
     const wheel = (e) => {
       if (s.mode !== 'drone') return
@@ -84,6 +97,8 @@ export function Player({ world }) {
     window.addEventListener('blur', blur)
     window.addEventListener('mousemove', mm)
     dom.addEventListener('click', click)
+    dom.addEventListener('mousedown', md)
+    window.addEventListener('mouseup', mu)
     dom.addEventListener('wheel', wheel, { passive: true })
     document.addEventListener('pointerlockchange', plc)
     commands.addEventListener('teleport', onTeleport)
@@ -94,6 +109,8 @@ export function Player({ world }) {
       window.removeEventListener('blur', blur)
       window.removeEventListener('mousemove', mm)
       dom.removeEventListener('click', click)
+      dom.removeEventListener('mousedown', md)
+      window.removeEventListener('mouseup', mu)
       dom.removeEventListener('wheel', wheel)
       document.removeEventListener('pointerlockchange', plc)
       commands.removeEventListener('teleport', onTeleport)

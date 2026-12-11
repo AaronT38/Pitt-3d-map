@@ -57,7 +57,7 @@ export function Hud({ loading, error }) {
       {s.help && (
         <div className="panel help">
           <b>Controls</b>
-          <div><kbd>Click</kbd> look with the mouse · <kbd>Esc</kbd> release</div>
+          <div><kbd>Click</kbd> mouse-look (or drag) · <kbd>Esc</kbd> release</div>
           <div><kbd>W A S D</kbd> move · <kbd>Shift</kbd> run / fast</div>
           <div><kbd>Space</kbd> jump (walk) · up (drone)</div>
           <div><kbd>E</kbd>/<kbd>Q</kbd> up / down · <kbd>Wheel</kbd> drone speed</div>
@@ -66,7 +66,7 @@ export function Hud({ loading, error }) {
           <div className="dim small">Map data © OpenStreetMap contributors, Overture Maps Foundation · Terrain: USGS 3DEP via AWS Terrain Tiles</div>
         </div>
       )}
-      {!s.locked && <div className="hint">Click to look around · WASD to move</div>}
+      {!s.locked && <div className="hint">{s.lockRefused ? 'Drag to look around · WASD to move' : 'Click to look around (or drag) · WASD to move'}</div>}
     </>
   )
 }
