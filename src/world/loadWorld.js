@@ -4,12 +4,20 @@ import { makeGeo } from './geo.js'
 
 const TYPES = { uint8: Uint8Array, uint16: Uint16Array, int16: Int16Array, float32: Float32Array, int32: Int32Array }
 
+/** Binary payloads are stored as {"encoding":"base64","data":"..."} JSON. */
+export function decodeB64(obj) {
+  const s = atob(obj.data)
+  const u = new Uint8Array(s.length)
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i)
+  return u.buffer
+}
+
 async function get(url, kind, onLoaded) {
   const r = await fetch(url)
   if (!r.ok) throw new Error(`Failed to load ${url} (${r.status})`)
-  const v = kind === 'json' ? await r.json() : await r.arrayBuffer()
+  const j = await r.json()
   onLoaded?.()
-  return v
+  return kind === 'bin' ? decodeB64(j) : j
 }
 
 /** Parse buildings.bin into [{rings: [[[x,z],...], ...], bottom, top, mat, roof, color:[r,g,b], name}] */

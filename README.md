@@ -38,7 +38,7 @@ The HUD shows the following:
 
 ## Data pipeline (`tools/`)
 
-The browser never calls map services. All data is baked ahead of time into `public/data/`, about 3.2 MB.
+The browser never calls map services. All data is baked ahead of time into `public/data/`, about 4 MB. Binary arrays ship as base64 inside JSON, so any static host can serve them.
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r tools/requirements.txt

@@ -4,14 +4,15 @@
 
 Outputs (all in local metres, see geo.py):
   meta.json            grids, bounds, file layout, spires, counts
-  terrain_inner.bin    Uint16 elevation (dm above 150 m ASL), 10 m grid over the detail zone
-  terrain_outer.bin    same, 30 m grid out to Downtown
+  (binary payloads are base64 inside JSON: {"encoding":"base64","data":...})
+  terrain_inner.json   Uint16 elevation (dm above 150 m ASL), 10 m grid over the detail zone
+  terrain_outer.json   same, 30 m grid out to Downtown
   ground_inner.png     painted ground (roads, sidewalks, parks, water) for the inner grid
   ground_outer.png     same for the outer grid
-  buildings.bin        packed building footprints + heights (layout in meta.json)
+  buildings.json       packed building footprints + heights (layout in meta.json)
   names.json           building names
   roads.json           named street centrelines (for the HUD) and 3D bridge decks
-  trees.bin            Int16 x,z (0.25 m) + Uint8 size per tree
+  trees.json           Int16 x,z (0.25 m) + Uint8 size per tree
 """
 import glob
 import hashlib
@@ -20,6 +21,7 @@ import math
 import os
 import random
 import re
+import base64
 import struct
 
 import numpy as np
@@ -123,6 +125,12 @@ class Grid:
     def meta(self, file):
         return dict(file=file, x0=self.x0, z0=self.z0, dx=self.dx, nx=self.nx, nz=self.nz,
                     base=H_BASE - geo.Y_OFFSET, scale=H_SCALE)
+
+
+def write_b64json(path, data: bytes):
+    """Binary payloads ship as base64 inside JSON so any static host (incl. strict ones) serves them."""
+    with open(path, "w") as fh:
+        json.dump({"encoding": "base64", "bytes": len(data), "data": base64.b64encode(data).decode()}, fh)
 
 
 def ground(x, z):
@@ -573,14 +581,12 @@ def main():
         ("name", np.array(nidx, np.int16)),
     ]
     layout = {}
-    with open(os.path.join(OUT, "buildings.bin"), "wb") as fh:
-        off = 0
-        for k, a in arrays:
-            pad = (-off) % 4
-            fh.write(b"\0" * pad); off += pad
-            b = a.tobytes(); fh.write(b)
-            layout[k] = dict(offset=off, length=int(a.size), type=a.dtype.name)
-            off += len(b)
+    blob = bytearray()
+    for k, a in arrays:
+        blob += b"\0" * ((-len(blob)) % 4)
+        layout[k] = dict(offset=len(blob), length=int(a.size), type=a.dtype.name)
+        blob += a.tobytes()
+    write_b64json(os.path.join(OUT, "buildings.json"), bytes(blob))
     json.dump(names, open(os.path.join(OUT, "names.json"), "w"), separators=(",", ":"))
 
     # ---------------- bridges (3D decks)
@@ -653,9 +659,8 @@ def main():
     tx2, tz2 = tree_pts(P_out, 700, 8000, skip_inner=True)
     tx = np.concatenate([tx1, tx2]); tz = np.concatenate([tz1, tz2])
     size = rng.integers(0, 256, len(tx)).astype(np.uint8)
-    with open(os.path.join(OUT, "trees.bin"), "wb") as fh:
-        fh.write(np.stack([np.round(tx * 4), np.round(tz * 4)], 1).astype(np.int16).tobytes())
-        fh.write(size.tobytes())
+    write_b64json(os.path.join(OUT, "trees.json"),
+                  np.stack([np.round(tx * 4), np.round(tz * 4)], 1).astype(np.int16).tobytes() + size.tobytes())
     print("trees", len(tx))
 
     # ---------------- terrain files
@@ -665,17 +670,17 @@ def main():
     mx = (xs > INNER.x0 + 1) & (xs < INNER.x1 - 1); mz = (zs > INNER.z0 + 1) & (zs < INNER.z1 - 1)
     oq[np.ix_(mz, mx)] -= 80
     OUTER.q = np.clip(oq, 0, 65535).astype(np.uint16)
-    OUTER.q.tofile(os.path.join(OUT, "terrain_outer.bin"))
-    INNER.q.tofile(os.path.join(OUT, "terrain_inner.bin"))
+    write_b64json(os.path.join(OUT, "terrain_outer.json"), OUTER.q.tobytes())
+    write_b64json(os.path.join(OUT, "terrain_inner.json"), INNER.q.tobytes())
     P_in.save(os.path.join(OUT, "ground_inner.png"))
     P_out.save(os.path.join(OUT, "ground_outer.png"))
 
     meta = dict(
         origin=dict(lon=geo.LON0, lat=geo.LAT0, mPerDegLon=geo.M_PER_DEG_LON, mPerDegLat=geo.M_PER_DEG_LAT, yOffset=geo.Y_OFFSET),
-        inner=INNER.meta("terrain_inner.bin") | dict(texture="ground_inner.png"),
-        outer=OUTER.meta("terrain_outer.bin") | dict(texture="ground_outer.png"),
-        buildings=dict(file="buildings.bin", count=nb, layout=layout, coordScale=0.25),
-        trees=dict(file="trees.bin", count=int(len(tx))),
+        inner=INNER.meta("terrain_inner.json") | dict(texture="ground_inner.png"),
+        outer=OUTER.meta("terrain_outer.json") | dict(texture="ground_outer.png"),
+        buildings=dict(file="buildings.json", count=nb, layout=layout, coordScale=0.25),
+        trees=dict(file="trees.json", count=int(len(tx))),
         outline=[[round(x, 1), round(z, 1)] for x, z in outline.exterior.coords],
         spires=[{k: round(v, 2) for k, v in s.items()} for s in spires],
         waterY=round(216.5 - geo.Y_OFFSET, 2),

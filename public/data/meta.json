@@ -7,7 +7,7 @@
   "yOffset": 200.0
  },
  "inner": {
-  "file": "terrain_inner.bin",
+  "file": "terrain_inner.json",
   "x0": -1440.0,
   "z0": -1470.0,
   "dx": 10.0,
@@ -18,7 +18,7 @@
   "texture": "ground_inner.png"
  },
  "outer": {
-  "file": "terrain_outer.bin",
+  "file": "terrain_outer.json",
   "x0": -6540.0,
   "z0": -3090.0,
   "dx": 30.0,
@@ -29,7 +29,7 @@
   "texture": "ground_outer.png"
  },
  "buildings": {
-  "file": "buildings.bin",
+  "file": "buildings.json",
   "count": 42353,
   "layout": {
    "ringCount": {
@@ -81,7 +81,7 @@
   "coordScale": 0.25
  },
  "trees": {
-  "file": "trees.bin",
+  "file": "trees.json",
   "count": 18328
  },
  "outline": [

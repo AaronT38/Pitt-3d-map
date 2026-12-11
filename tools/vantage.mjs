@@ -2,13 +2,13 @@
 //   node tools/vantage.mjs
 import fs from 'node:fs'
 import { HeightGrid, terrainHeight } from '../src/world/terrain.js'
-import { parseBuildings } from '../src/world/loadWorld.js'
+import { parseBuildings, decodeB64 } from '../src/world/loadWorld.js'
 import { FootprintIndex, StreetIndex } from '../src/world/collision.js'
 import { makeGeo } from '../src/world/geo.js'
 
 const D = 'public/data/'
 const meta = JSON.parse(fs.readFileSync(D + 'meta.json'))
-const buf = (f) => { const b = fs.readFileSync(D + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }
+const buf = (f) => decodeB64(JSON.parse(fs.readFileSync(D + f)))
 const world = {
   inner: new HeightGrid(meta.inner, new Uint16Array(buf(meta.inner.file))),
   outer: new HeightGrid(meta.outer, new Uint16Array(buf(meta.outer.file))),
