@@ -46,6 +46,7 @@ export function Player({ world }) {
   useEffect(() => {
     teleport(LANDMARKS[0])
     window.__teleport = (i) => LANDMARKS[i] && teleport(LANDMARKS[i]) // used by tests/smoke.mjs
+    window.__goto = (l) => teleport(l) // used by tests/views.mjs
     const dom = gl.domElement
     const typing = (e) => e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)
     const kd = (e) => {

@@ -3,7 +3,16 @@ import { MeshBuffer } from './meshBuffer.js'
 
 const BAY = 4.0 // metres per window bay (texture repeat, u)
 const FLOOR = 3.6 // metres per storey (texture repeat, v)
-export const MATS = 7
+export const MATS = 17
+// Facade materials (ids shared with tools/custom_buildings.py)
+export const M = { BRICK: 0, STONE: 1, SIDING: 2, GLASS: 3, CONCRETE: 4, GLASSHOUSE: 5, PARKING: 6, BRUTALIST: 7, GOTHIC: 8, CHAPEL: 9, CLASSICAL: 10, ARENA: 11, ARENA_DRUM: 12, FINS: 13, GLASS_CLEAR: 14, PLAIN_STONE: 15, BLACK_GLASS: 16 }
+// Roof flags (shared with the bake)
+export const ROOF = { GABLE: 1, STEEP: 2, CAP_BOTTOM: 4, DOME: 8 }
+// Per-material bay width (u repeat) and whether v spans the whole wall instead of repeating per storey.
+const BAYW = { 7: 4, 8: 3, 9: 6, 10: 4.5, 11: 4, 12: 3, 13: 3, 14: 2 }
+const FULL_V = new Set([M.CHAPEL, M.CLASSICAL, M.ARENA_DRUM])
+const FLOORH = { 7: 4.8, 11: 4.5 }
+const STONEY = new Set([M.STONE, M.GOTHIC, M.CHAPEL, M.CLASSICAL, M.PLAIN_STONE])
 
 export const lin = (c) => {
   const t = new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace)
@@ -18,15 +27,17 @@ function signedArea(r) {
 }
 
 /** Walls for one ring. Shell rings must have negative signed area (see design notes in README). */
-function walls(mb, ring, y0, y1, v0, col) {
+function walls(mb, ring, y0, y1, v0, col, mat = 0) {
   let along = 0
+  const bay = BAYW[mat] || BAY, floor = FLOORH[mat] || FLOOR
+  const full = FULL_V.has(mat)
   for (let i = 0; i < ring.length; i++) {
     const p = ring[i], q = ring[(i + 1) % ring.length]
     const L = Math.hypot(q[0] - p[0], q[1] - p[1])
     if (L < 0.05) continue
-    const u0 = along / BAY, u1 = (along + L) / BAY
+    const u0 = along / bay, u1 = (along + L) / bay
     along += L
-    const vb = (y0 - v0) / FLOOR, vt = (y1 - v0) / FLOOR
+    const vb = full ? 0 : (y0 - v0) / floor, vt = full ? 1 : (y1 - v0) / floor
     mb.quad([p[0], y0, p[1], u0, vb], [q[0], y0, q[1], u1, vb], [q[0], y1, q[1], u1, vt], [p[0], y1, p[1], u0, vt], col)
   }
 }
@@ -38,7 +49,33 @@ function upTri(mb, a, b, c, col) {
   else mb.tri(a, b, c, col)
 }
 
-const ROOF_GREYS = [[118, 116, 112], [96, 96, 98], [134, 130, 122], [84, 82, 80], [150, 146, 138]]
+function downTri(mb, a, b, c, col) {
+  const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
+  if (ny > 0) mb.tri(a, c, b, col)
+  else mb.tri(a, b, c, col)
+}
+
+/** Shallow dome over a ring: 4 shrinking rings up to an apex at ~18% of the mean radius. */
+function dome(mb, ring, y0, col) {
+  const n = ring.length
+  const cx = ring.reduce((s, p) => s + p[0], 0) / n, cz = ring.reduce((s, p) => s + p[1], 0) / n
+  const r = ring.reduce((s, p) => s + Math.hypot(p[0] - cx, p[1] - cz), 0) / n
+  const h = 0.18 * r, K = 4
+  const at = (p, k) => {
+    const t = (k / K) * (Math.PI / 2), c = Math.cos(t)
+    const x = cx + (p[0] - cx) * c, z = cz + (p[1] - cz) * c
+    return [x, y0 + h * Math.sin(t), z, x / 8, z / 8]
+  }
+  for (let k = 0; k < K; k++)
+    for (let i = 0; i < n; i++) {
+      const p = ring[i], q = ring[(i + 1) % n]
+      if (k === K - 1) { upTri(mb, at(p, k), at(q, k), [cx, y0 + h, cz, cx / 8, cz / 8], col); continue }
+      upTri(mb, at(p, k), at(q, k), at(q, k + 1), col)
+      upTri(mb, at(p, k), at(q, k + 1), at(p, k + 1), col)
+    }
+}
+
+const ROOF_GREYS = [[150, 148, 144], [128, 128, 130], [170, 166, 158], [112, 110, 108], [186, 182, 174]]
 const SHINGLES = [[78, 70, 68], [62, 62, 68], [104, 62, 52], [86, 92, 96], [70, 58, 50]]
 
 /**
@@ -57,48 +94,61 @@ export function buildBuildings(buildings, spires = []) {
     const holes = b.rings.slice(1).map((h) => (signedArea(h) < 0 ? h.slice().reverse() : h))
     const wb = W[b.mat] || W[0]
     const hash = (bi * 2654435761) >>> 0
-    if (b.roof === 1 && shell.length === 4) {
+    if (b.roof & ROOF.GABLE && shell.length === 4) {
       // gable: shell[0]-shell[1] is a long edge
       const [p0, p1, p2, p3] = shell
       const short = Math.hypot(p2[0] - p1[0], p2[1] - p1[1])
-      const rh = Math.min(0.45 * short, 4.5, (b.top - b.bottom) * 0.4)
+      const steep = b.roof & ROOF.STEEP
+      const rh = steep ? Math.min(0.85 * short, 12, (b.top - b.bottom) * 0.5) : Math.min(0.45 * short, 4.5, (b.top - b.bottom) * 0.4)
       const ye = b.top - rh
-      walls(wb, shell, b.bottom, ye, v0, col)
+      walls(wb, shell, b.bottom, ye, v0, col, b.mat)
       const m1 = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2]
       const m3 = [(p3[0] + p0[0]) / 2, (p3[1] + p0[1]) / 2]
-      const vg = (ye - v0) / FLOOR, vt = (b.top - v0) / FLOOR
+      const full = FULL_V.has(b.mat)
+      const vg = full ? 1 : (ye - v0) / FLOOR, vt = full ? 1.15 : (b.top - v0) / FLOOR
       wb.tri([p1[0], ye, p1[1], 0, vg], [p2[0], ye, p2[1], short / BAY, vg], [m1[0], b.top, m1[1], short / 2 / BAY, vt], col)
       wb.tri([p3[0], ye, p3[1], 0, vg], [p0[0], ye, p0[1], short / BAY, vg], [m3[0], b.top, m3[1], short / 2 / BAY, vt], col)
-      const sc = lin(SHINGLES[hash % SHINGLES.length])
+      const sc = lin(steep ? [84, 92, 98] : SHINGLES[hash % SHINGLES.length])
       const P = (p, y) => [p[0], y, p[1], p[0] / 3, p[1] / 3 + y / 3]
       upTri(S, P(p0, ye), P(p1, ye), P(m1, b.top), sc); upTri(S, P(p0, ye), P(m1, b.top), P(m3, b.top), sc)
       upTri(S, P(p2, ye), P(p3, ye), P(m3, b.top), sc); upTri(S, P(p2, ye), P(m3, b.top), P(m1, b.top), sc)
       return
     }
-    walls(wb, shell, b.bottom, b.top, v0, col)
-    for (const h of holes) walls(wb, h, b.bottom, b.top, v0, col)
+    walls(wb, shell, b.bottom, b.top, v0, col, b.mat)
+    for (const h of holes) walls(wb, h, b.bottom, b.top, v0, col, b.mat)
     const contour = shell.map((p) => new THREE.Vector2(p[0], p[1]))
     const hv = holes.map((h) => h.map((p) => new THREE.Vector2(p[0], p[1])))
     const all = shell.concat(...holes)
     let faces
     try { faces = THREE.ShapeUtils.triangulateShape(contour, hv) } catch { faces = [] }
-    const rc = b.mat === 1 ? lin(scale(b.color, 0.92)) : b.mat === 3 ? lin(scale(b.color, 0.7)) : lin(ROOF_GREYS[hash % ROOF_GREYS.length])
-    const y = b.top
-    for (const [i, j, k] of faces) {
-      const A = all[i], B = all[j], C = all[k]
-      upTri(R, [A[0], y, A[1], A[0] / 8, A[1] / 8], [B[0], y, B[1], B[0] / 8, B[1] / 8], [C[0], y, C[1], C[0] / 8, C[1] / 8], rc)
+    const rc = STONEY.has(b.mat) ? lin(scale(b.color, 0.92))
+      : b.mat === M.GLASS ? lin(scale(b.color, 0.7))
+      : b.mat === M.BRUTALIST || b.mat === M.FINS || b.mat === M.GLASS_CLEAR ? lin(scale(b.color, 0.85))
+      : b.mat === M.ARENA || b.mat === M.ARENA_DRUM ? lin([214, 212, 206])
+      : b.mat === M.BLACK_GLASS ? lin([44, 44, 48])
+      : lin(ROOF_GREYS[hash % ROOF_GREYS.length])
+    const T = (p, y) => [p[0], y, p[1], p[0] / 8, p[1] / 8]
+    if (b.roof & ROOF.CAP_BOTTOM) {
+      const sc = lin(scale(b.color, 0.55))
+      for (const [i, j, k] of faces) downTri(R, T(all[i], b.bottom), T(all[j], b.bottom), T(all[k], b.bottom), sc)
     }
+    if (b.roof & ROOF.DOME) {
+      dome(R, shell, b.top, rc)
+      return
+    }
+    const y = b.top
+    for (const [i, j, k] of faces) upTri(R, T(all[i], y), T(all[j], y), T(all[k], y), rc)
   })
   // Spires (Heinz Chapel, St Paul Cathedral): square tower + pyramid, in limestone.
-  const stone = lin([200, 188, 164])
+  const stone = lin([214, 206, 188])
   for (const s of spires) {
     const h = s.side / 2
     const ring = [[s.x - h, s.z + h], [s.x + h, s.z + h], [s.x + h, s.z - h], [s.x - h, s.z - h]]
-    walls(W[1], ring, s.y0, s.tower, s.y0, stone)
+    walls(W[M.GOTHIC], ring, s.y0, s.tower, s.y0, stone, M.GOTHIC)
     const apex = [s.x, s.top, s.z, 0.5, (s.top - s.tower) / FLOOR]
     for (let i = 0; i < 4; i++) {
       const p = ring[i], q = ring[(i + 1) % 4]
-      W[1].tri([p[0], s.tower, p[1], 0, 0], [q[0], s.tower, q[1], 1, 0], apex, stone)
+      W[M.PLAIN_STONE].tri([p[0], s.tower, p[1], 0, 0], [q[0], s.tower, q[1], 1, 0], apex, stone)
     }
   }
   return { walls: W.map((m) => (m.count ? m.geometry() : null)), roof: R.geometry(), shingle: S.count ? S.geometry() : null }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildBuildings } from './buildGeometry.js'
+import { buildBuildings, M, ROOF } from './buildGeometry.js'
 
 const box = (ring, extra = {}) => ({ rings: [ring], bottom: 0, top: 10, mat: 0, roof: 0, color: [200, 100, 80], name: -1, ...extra })
 
@@ -32,5 +32,36 @@ describe('buildBuildings', () => {
     expect(maxY).toBe(10)
     const n = shingle.getAttribute('normal').array
     for (let i = 1; i < n.length; i += 3) expect(n[i]).toBeGreaterThan(0.3)
+  })
+})
+
+describe('landmark geometry features', () => {
+  const sq = [[0, 0], [10, 0], [10, 10], [0, 10]]
+  it('cantilevered volumes get a downward-facing soffit at their bottom', () => {
+    const { roof } = buildBuildings([box(sq, { bottom: 5, roof: ROOF.CAP_BOTTOM })])
+    const n = roof.getAttribute('normal').array, p = roof.getAttribute('position').array
+    let down = 0
+    for (let i = 0; i < n.length; i += 3) if (n[i + 1] < -0.99) { down++; expect(p[i + 1]).toBe(5) }
+    expect(down).toBeGreaterThan(0)
+  })
+  it('domes rise above the wall top and face up', () => {
+    const ring = Array.from({ length: 24 }, (_, i) => [20 * Math.cos((i / 24) * 2 * Math.PI), 20 * Math.sin((i / 24) * 2 * Math.PI)])
+    const { roof } = buildBuildings([box(ring, { roof: ROOF.DOME, mat: M.ARENA_DRUM })])
+    const n = roof.getAttribute('normal').array, p = roof.getAttribute('position').array
+    let maxY = 0
+    for (let i = 0; i < n.length; i += 3) { expect(n[i + 1]).toBeGreaterThan(0); maxY = Math.max(maxY, p[i + 1]) }
+    expect(maxY).toBeGreaterThan(12)
+  })
+  it('full-height facades map v from 0 at the bottom to 1 at the top', () => {
+    const { walls } = buildBuildings([box(sq, { mat: M.CHAPEL, top: 30 })])
+    const uv = walls[M.CHAPEL].getAttribute('uv').array, p = walls[M.CHAPEL].getAttribute('position').array
+    for (let i = 0, k = 0; i < uv.length; i += 2, k += 3) expect(uv[i + 1]).toBe(p[k + 1] === 30 ? 1 : 0)
+  })
+  it('steep gables rise higher than ordinary ones', () => {
+    const r = [[0, 0], [30, 0], [30, 16], [0, 16]]
+    const top = (g) => { const p = g.getAttribute('position').array; let m = 1e9; for (let i = 1; i < p.length; i += 3) m = Math.min(m, p[i]); return m }
+    const steep = buildBuildings([box(r, { roof: ROOF.GABLE | ROOF.STEEP, top: 30 })]).shingle
+    const plain = buildBuildings([box(r, { roof: ROOF.GABLE, top: 30 })]).shingle
+    expect(top(steep)).toBeLessThan(top(plain)) // eaves lower -> steeper roof
   })
 })

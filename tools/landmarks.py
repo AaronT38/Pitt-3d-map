@@ -49,6 +49,5 @@ STONE = {
 
 # Spires added on top of footprints: name -> (spire top height above ground, mode)
 SPIRES = {
-    "Heinz Memorial Chapel": (70, "center"),
     "Saint Paul Cathedral Parish": (75, "twin"),
 }

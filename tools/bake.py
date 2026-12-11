@@ -32,6 +32,7 @@ from PIL import Image, ImageDraw
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.ops import substring
 
+import custom_buildings as cb
 import geo
 import landmarks
 
@@ -420,7 +421,7 @@ def main():
     spires = []
     HOUSE = {"house", "detached", "semidetached_house", "terrace", "residential", "cabin"}
     PALETTE = {
-        0: [(150, 72, 56), (132, 62, 50), (160, 96, 64), (120, 82, 66), (140, 110, 90)],
+        0: [(158, 84, 62), (176, 128, 92), (196, 164, 124), (150, 104, 80), (186, 150, 112), (140, 76, 58), (204, 184, 150)],
         1: [(196, 184, 160), (184, 172, 150)],
         2: [(200, 196, 182), (168, 180, 190), (192, 170, 140), (150, 162, 140), (204, 204, 208), (164, 124, 104), (180, 150, 150)],
         3: [(110, 130, 150), (92, 112, 132), (140, 150, 162), (120, 122, 126)],
@@ -466,6 +467,16 @@ def main():
         coords = [pt_ for p in pp for pt_ in p.exterior.coords]
         gs = [ground(x, z) for x, z in coords[::max(1, len(coords) // 24)]] + [ground(c.x, c.y)]
         gmin, gmean = min(gs), float(np.mean(gs))
+        if cb.is_custom(nm):
+            crecs, csp = cb.build(nm, G, gmin, gmean, with_spires=True)
+            for r in crecs:
+                add_rec([r["poly"].simplify(0.2, preserve_topology=True)], r["bottom"], r["top"], r["mat"], r["color"], r["roof"], nm)
+            spires.extend(csp)
+            n_detail += in_detail
+            for p in painters:
+                for q in pp:
+                    p.poly(q, C["building"])
+            continue
         height = geo.resolve_height(nm, h, f, cls, area)
         downtown = c.x < DOWNTOWN_X
         # material
@@ -490,6 +501,8 @@ def main():
             color = hcolor(fc)
         if nm in NAMED_TINT:
             color = NAMED_TINT[nm]
+        if nm in cb.STYLE:
+            mat, color = cb.STYLE[nm]["mat"], cb.STYLE[nm]["color"]
         if color is None:
             pal = PALETTE[mat]
             if mat == 0 and c.x > 500 and c.y > 0 and c.y < 600:  # CMU campus: buff brick

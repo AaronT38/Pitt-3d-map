@@ -86,6 +86,95 @@ export function makeTextures() {
     for (let x = 0; x < 32; x += 16) px(g, x, 12, 3, 14, gray(220))
     px(g, 0, 12, 32, 1, gray(180))
   })
+  // 7 brutalist precast (Posvar): ribbon windows under a projecting lip, sloped spandrel below
+  T[7] = makeTex(32, 32, (g) => {
+    px(g, 0, 0, 32, 32, gray(226))
+    px(g, 0, 0, 32, 4, gray(238)); px(g, 0, 4, 32, 1, gray(176))
+    px(g, 0, 7, 32, 2, gray(150))
+    px(g, 0, 9, 32, 11, '#2a323e'); px(g, 0, 9, 32, 1, '#47566a')
+    for (let x = 0; x < 32; x += 8) px(g, x, 9, 1, 11, gray(120))
+    for (let y = 20; y < 28; y++) px(g, 0, y, 32, 1, gray(176 + (y - 20) * 7))
+    px(g, 0, 0, 1, 32, gray(204)); px(g, 16, 0, 1, 4, gray(214)); px(g, 16, 20, 1, 12, gray(214))
+  })
+  // 8 gothic limestone (Cathedral of Learning): full-height piers, recessed window strips
+  T[8] = makeTex(32, 32, (g) => {
+    px(g, 0, 0, 32, 32, gray(232))
+    px(g, 0, 0, 7, 32, gray(250)); px(g, 7, 0, 2, 32, gray(196))
+    px(g, 25, 0, 7, 32, gray(244)); px(g, 24, 0, 1, 32, gray(214))
+    px(g, 10, 4, 13, 28, '#3a4352')
+    px(g, 10, 0, 13, 4, gray(212)); px(g, 13, 1, 2, 2, gray(186)); px(g, 18, 1, 2, 2, gray(186))
+    px(g, 16, 4, 1, 28, gray(170)); px(g, 10, 18, 13, 1, gray(150))
+    px(g, 11, 5, 2, 1, '#5c6a80'); px(g, 18, 20, 2, 1, '#5c6a80')
+  })
+  // 9 chapel (Heinz): buttresses and one tall stained-glass lancet per bay (v spans the wall)
+  T[9] = makeTex(32, 64, (g) => {
+    px(g, 0, 0, 32, 64, gray(240))
+    px(g, 0, 0, 5, 64, gray(252)); px(g, 5, 0, 2, 64, gray(200)); px(g, 28, 0, 4, 64, gray(232))
+    const glass = ['#28408c', '#8c1e28', '#be8c28', '#1e1e32', '#2c6a8a']
+    for (let y = 9; y < 56; y++) {
+      const inset = y < 17 ? Math.round((17 - y) * 0.8) : 0
+      for (let x = 10 + inset; x < 23 - inset; x++) px(g, x, y, 1, 1, glass[(x * 7 + y * 3 + ((x * y) % 5)) % glass.length])
+    }
+    px(g, 16, 13, 1, 43, gray(196)); px(g, 10, 30, 13, 1, gray(196))
+    px(g, 0, 58, 32, 6, gray(222)); px(g, 0, 58, 32, 1, gray(196))
+    px(g, 0, 0, 32, 3, gray(226))
+  })
+  // 10 classical (Soldiers & Sailors): podium, Ionic colonnade, entablature (v spans the wall)
+  T[10] = makeTex(32, 64, (g) => {
+    px(g, 0, 0, 32, 64, '#7c7e84')
+    px(g, 15, 18, 12, 26, '#363c48'); px(g, 15, 18, 12, 1, '#5a6478')
+    for (const x0 of [2]) {
+      px(g, x0, 12, 9, 40, gray(246))
+      for (let x = x0 + 2; x < x0 + 9; x += 2) px(g, x, 14, 1, 36, gray(226))
+      px(g, x0 + 8, 12, 1, 40, gray(204))
+      px(g, x0 - 1, 12, 11, 2, gray(250)); px(g, x0 - 1, 50, 11, 2, gray(236))
+    }
+    px(g, 0, 0, 32, 12, gray(240)); px(g, 0, 3, 32, 1, gray(208)); px(g, 0, 9, 32, 1, gray(214))
+    for (let x = 1; x < 32; x += 3) px(g, x, 10, 1, 1, gray(196))
+    px(g, 0, 52, 32, 12, gray(232))
+    for (let y = 55; y < 64; y += 3) px(g, 0, y, 32, 1, gray(212))
+  })
+  // 11 arena concourse (Petersen): precast bands and big glass walls
+  T[11] = makeTex(32, 32, (g) => {
+    px(g, 0, 0, 32, 32, gray(236))
+    px(g, 0, 6, 32, 16, '#4c5a6c')
+    for (let x = 0; x < 32; x += 8) px(g, x, 6, 1, 16, gray(206))
+    px(g, 0, 13, 32, 1, gray(190)); px(g, 2, 8, 3, 1, '#9fb0c4'); px(g, 19, 15, 3, 1, '#9fb0c4')
+    px(g, 0, 22, 32, 1, gray(204)); px(g, 0, 5, 32, 1, gray(204))
+  })
+  // 12 arena drum: ribbed metal with a clerestory band under the roof edge (v spans the wall)
+  T[12] = makeTex(16, 64, (g) => {
+    for (let x = 0; x < 16; x++) px(g, x, 0, 1, 64, gray(x % 2 ? 236 : 196))
+    px(g, 0, 0, 16, 5, gray(250)); px(g, 0, 5, 16, 1, gray(150))
+    px(g, 0, 8, 16, 10, gray(255)); for (let x = 0; x < 16; x += 4) px(g, x, 8, 1, 10, gray(170))
+    px(g, 0, 13, 16, 1, gray(170)); px(g, 0, 18, 16, 1, gray(150))
+  })
+  // 13 vertical fins (Hillman, Litchfield Towers): white precast fins, recessed windows
+  T[13] = makeTex(32, 32, (g) => {
+    px(g, 0, 0, 32, 32, gray(238))
+    px(g, 0, 0, 8, 32, gray(252)); px(g, 8, 0, 2, 32, gray(184))
+    px(g, 12, 6, 18, 22, '#36404e'); px(g, 12, 6, 18, 1, '#55637a'); px(g, 21, 6, 1, 22, gray(150))
+    px(g, 10, 0, 22, 4, gray(220))
+  })
+  // 14 clear channel glass (Hillman addition)
+  T[14] = makeTex(16, 16, (g) => {
+    for (let x = 0; x < 16; x++) px(g, x, 0, 1, 16, x % 2 ? '#f2f8fc' : '#dfeaf2')
+    px(g, 0, 14, 16, 2, gray(150)); px(g, 0, 0, 16, 1, '#ffffff')
+    px(g, 3, 3, 1, 6, '#ffffff')
+  })
+  // 15 plain dressed stone
+  T[15] = makeTex(16, 16, (g) => {
+    px(g, 0, 0, 16, 16, gray(236))
+    for (let y = 0; y < 16; y += 4) { px(g, 0, y, 16, 1, gray(206)); px(g, (y / 4) % 2 ? 8 : 0, y, 1, 4, gray(214)) }
+  })
+  // 16 black panel + glass (Mervis): matte black frame, reflective window panes (not tinted)
+  T[16] = makeTex(32, 32, (g) => {
+    px(g, 0, 0, 32, 32, '#1c1d21')
+    px(g, 2, 7, 28, 19, '#5d6b7c'); px(g, 2, 7, 28, 2, '#8796a8')
+    for (let x = 2; x < 30; x += 7) px(g, x, 7, 1, 19, '#14151a')
+    px(g, 4, 11, 3, 1, '#a8b6c6'); px(g, 18, 18, 4, 1, '#a8b6c6')
+    px(g, 0, 28, 32, 1, '#2c2e34')
+  })
   T.roof = makeTex(16, 16, (g) => {
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(g, x, y, 1, 1, gray(205 + ((rnd() * 30) | 0)))
     px(g, 0, 0, 16, 1, gray(240)); px(g, 0, 0, 1, 16, gray(240))
