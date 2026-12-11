@@ -134,3 +134,23 @@ def test_cmu_brick_style_and_gates_name_fix():
     assert cb.STYLE["Baker Hall"]["mat"] == cb.HORNBOSTEL
     assert landmarks.name_fix(729, 97, 2445) == "Gates Center for Computer Science"
     assert landmarks.name_fix(729, 97, 100) is None and landmarks.name_fix(0, 0, 5000) is None
+
+
+def test_cathedral_setbacks_piers_and_pinnacles():
+    G = rect(-40, -40, 40, 40)
+    parts = [(15.5, None, 4, rect(-40, -40, 40, 40), None),
+             (90.0, None, 23, rect(-15, -15, 15, 15), None),
+             (163.0, None, 42, rect(-8, -8, 8, 8), None)]
+    recs, spires = cb.build("Cathedral of Learning", G, gmin=0, gmean=0, with_spires=True, parts=parts)
+    mass = [r for r in recs if r["mat"] in (cb.GOTHIC, cb.GOTHIC_BASE)]
+    assert sorted(r["top"] for r in mass) == [15.5, 90.0, 155.0]
+    assert [r for r in mass if r["top"] == 15.5][0]["mat"] == cb.GOTHIC_BASE
+    piers = [r for r in recs if r["mat"] == cb.PLAIN_STONE]
+    # piers stand just outside each face and rise past the parapet
+    mid = [r for r in piers if 90 < r["top"] < 95]
+    assert len(mid) >= 24 and all(not rect(-14.9, -14.9, 14.9, 14.9).contains(r["poly"]) for r in mid)
+    assert any(r["top"] > 155 for r in piers)
+    # pinnacles on every convex corner of both setbacks, tallest on the crown
+    assert len(spires) == 8
+    assert abs(max(s["top"] for s in spires) - 163) < 1e-6  # real height is to the pinnacle tips
+    assert all(abs(abs(s["x"]) - 15) < 1e-6 or abs(abs(s["x"]) - 8) < 1e-6 for s in spires)

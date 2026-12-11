@@ -96,15 +96,20 @@ export function makeTextures() {
     for (let y = 20; y < 28; y++) px(g, 0, y, 32, 1, gray(176 + (y - 20) * 7))
     px(g, 0, 0, 1, 32, gray(204)); px(g, 16, 0, 1, 4, gray(214)); px(g, 16, 20, 1, 12, gray(214))
   })
-  // 8 gothic limestone (Cathedral of Learning): full-height piers, recessed window strips
+  // 8 gothic limestone (Cathedral of Learning). The piers are real geometry now, so the texture is the
+  //   recessed bay between them: a continuous dark window channel, carved quatrefoil spandrels
+  //   between storeys, thin stone mullions. From a distance it reads as vertical stripes.
   T[8] = makeTex(32, 32, (g) => {
-    px(g, 0, 0, 32, 32, gray(232))
-    px(g, 0, 0, 7, 32, gray(250)); px(g, 7, 0, 2, 32, gray(196))
-    px(g, 25, 0, 7, 32, gray(244)); px(g, 24, 0, 1, 32, gray(214))
-    px(g, 10, 4, 13, 28, '#3a4352')
-    px(g, 10, 0, 13, 4, gray(212)); px(g, 13, 1, 2, 2, gray(186)); px(g, 18, 1, 2, 2, gray(186))
-    px(g, 16, 4, 1, 28, gray(170)); px(g, 10, 18, 13, 1, gray(150))
-    px(g, 11, 5, 2, 1, '#5c6a80'); px(g, 18, 20, 2, 1, '#5c6a80')
+    px(g, 0, 0, 32, 32, gray(228))
+    px(g, 0, 0, 5, 32, gray(240)); px(g, 27, 0, 5, 32, gray(236)); px(g, 5, 0, 1, 32, gray(190)); px(g, 26, 0, 1, 32, gray(206))
+    px(g, 6, 0, 20, 32, '#3c4554') // recessed channel
+    px(g, 7, 7, 18, 19, '#2e3644'); px(g, 7, 7, 18, 1, '#56667c') // glazing
+    px(g, 15, 7, 2, 19, gray(196)); px(g, 7, 16, 18, 1, gray(170)) // mullion + transom
+    px(g, 8, 8, 3, 1, '#64748a'); px(g, 18, 18, 3, 1, '#64748a')
+    // spandrel panel with quatrefoils
+    px(g, 6, 27, 20, 5, gray(168)); px(g, 6, 0, 20, 6, gray(168))
+    for (const cx of [10, 21]) { px(g, cx - 1, 1, 2, 4, gray(132)); px(g, cx - 2, 2, 4, 2, gray(132)); px(g, cx, 2, 1, 1, gray(186)) }
+    px(g, 6, 6, 20, 1, gray(140))
   })
   // 9 chapel (Heinz): buttresses and one tall stained-glass lancet per bay (v spans the wall)
   T[9] = makeTex(32, 64, (g) => {
@@ -220,6 +225,17 @@ export function makeTextures() {
     px(g, 2, 10, 18, 6, '#2a3240'); px(g, 2, 10, 18, 1, '#55657a')
     px(g, 14, 22, 16, 5, '#2a3240'); px(g, 14, 22, 16, 1, '#55657a')
     px(g, 24, 3, 6, 4, '#2a3240')
+  })
+  // 22 Gothic base (Cathedral Commons Room storeys): one tall pointed-arch window per bay, v spans the wall
+  T[22] = makeTex(32, 64, (g) => {
+    px(g, 0, 0, 32, 64, gray(232))
+    for (let y = 0; y < 64; y += 5) px(g, 0, y, 32, 1, gray(214))
+    px(g, 0, 0, 4, 64, gray(246)); px(g, 28, 0, 4, 64, gray(242)); px(g, 4, 0, 1, 64, gray(196)) // buttresses
+    px(g, 9, 16, 14, 40, '#323a48')
+    for (let k = 0; k < 7; k++) px(g, 10 + k, 15 - k, 12 - 2 * k, 1, '#323a48') // pointed head
+    px(g, 15, 9, 2, 47, gray(190)); px(g, 9, 30, 14, 1, gray(170)); px(g, 9, 43, 14, 1, gray(170)) // tracery
+    px(g, 12, 18, 2, 1, '#5c6c84'); px(g, 18, 33, 2, 1, '#5c6c84')
+    px(g, 6, 56, 20, 3, gray(206)); px(g, 0, 60, 32, 4, gray(214)) // sill, plinth
   })
   T.roof = makeTex(16, 16, (g) => {
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(g, x, y, 1, 1, gray(205 + ((rnd() * 30) | 0)))

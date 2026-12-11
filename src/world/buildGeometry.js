@@ -3,16 +3,16 @@ import { MeshBuffer } from './meshBuffer.js'
 
 const BAY = 4.0 // metres per window bay (texture repeat, u)
 const FLOOR = 3.6 // metres per storey (texture repeat, v)
-export const MATS = 22
+export const MATS = 23
 // Facade materials (ids shared with tools/custom_buildings.py)
-export const M = { BRICK: 0, STONE: 1, SIDING: 2, GLASS: 3, CONCRETE: 4, GLASSHOUSE: 5, PARKING: 6, BRUTALIST: 7, GOTHIC: 8, CHAPEL: 9, CLASSICAL: 10, ARENA: 11, ARENA_DRUM: 12, FINS: 13, GLASS_CLEAR: 14, PLAIN_STONE: 15, BLACK_GLASS: 16, TOWER: 17, BOARD: 18, HORNBOSTEL: 19, RENAISSANCE: 20, ZINC: 21 }
+export const M = { BRICK: 0, STONE: 1, SIDING: 2, GLASS: 3, CONCRETE: 4, GLASSHOUSE: 5, PARKING: 6, BRUTALIST: 7, GOTHIC: 8, CHAPEL: 9, CLASSICAL: 10, ARENA: 11, ARENA_DRUM: 12, FINS: 13, GLASS_CLEAR: 14, PLAIN_STONE: 15, BLACK_GLASS: 16, TOWER: 17, BOARD: 18, HORNBOSTEL: 19, RENAISSANCE: 20, ZINC: 21, GOTHIC_BASE: 22 }
 // Roof flags (shared with the bake)
 export const ROOF = { GABLE: 1, STEEP: 2, CAP_BOTTOM: 4, DOME: 8, GREEN: 16, HIP: 32, PEAK: 64 }
 // Per-material bay width (u repeat) and whether v spans the whole wall instead of repeating per storey.
-const BAYW = { 7: 4, 8: 3, 9: 6, 10: 4.5, 11: 4, 12: 3, 13: 3, 14: 2, 17: 4.19, 18: 6, 19: 4, 20: 4.5, 21: 6 }
-const FULL_V = new Set([M.CHAPEL, M.CLASSICAL, M.ARENA_DRUM])
+const BAYW = { 7: 4, 8: 3.2, 9: 6, 10: 4.5, 11: 4, 12: 3, 13: 3, 14: 2, 17: 4.19, 18: 6, 19: 4, 20: 4.5, 21: 6, 22: 5.5 }
+const FULL_V = new Set([M.CHAPEL, M.CLASSICAL, M.ARENA_DRUM, M.GOTHIC_BASE])
 const FLOORH = { 7: 4.8, 11: 4.5, 17: 3.1, 18: 5, 19: 4.2, 20: 6, 21: 3.8 }
-const STONEY = new Set([M.STONE, M.GOTHIC, M.CHAPEL, M.CLASSICAL, M.PLAIN_STONE])
+const STONEY = new Set([M.STONE, M.GOTHIC, M.CHAPEL, M.CLASSICAL, M.PLAIN_STONE, M.GOTHIC_BASE])
 
 export const lin = (c) => {
   const t = new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace)

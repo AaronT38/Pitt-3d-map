@@ -8,12 +8,14 @@ Coordinates follow the real footprint, so volumes stay on their true outlines.
 import math
 
 from shapely import affinity
-from shapely.geometry import MultiPolygon, Polygon
+from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon
+from shapely.geometry.polygon import orient
+from shapely.ops import unary_union
 
 # facade materials (must match src/world/buildGeometry.js / src/render/textures.js)
 BRICK, STONE, SIDING, GLASS, CONCRETE, GLASSHOUSE, PARKING = range(7)
 (BRUTALIST, GOTHIC, CHAPEL, CLASSICAL, ARENA, ARENA_DRUM, FINS, GLASS_CLEAR, PLAIN_STONE, BLACK_GLASS,
- TOWER, BOARD, HORNBOSTEL, RENAISSANCE, ZINC) = range(7, 22)
+ TOWER, BOARD, HORNBOSTEL, RENAISSANCE, ZINC, GOTHIC_BASE) = range(7, 23)
 
 # roof flags
 GABLE, STEEP, CAP_BOTTOM, DOME, GREEN, HIP, PEAK = 1, 2, 4, 8, 16, 32, 64
@@ -23,7 +25,6 @@ LIMESTONE = (214, 206, 188)
 
 # Facade/colour corrections for buildings that keep their data massing.
 STYLE = {
-    "Cathedral of Learning": dict(mat=GOTHIC, color=LIMESTONE),
     "Mervis Hall": dict(mat=BLACK_GLASS, color=(255, 255, 255)),
     "Stephen Foster Memorial": dict(mat=GOTHIC, color=LIMESTONE),
     "Wesley W. Posvar Hall": dict(mat=BRUTALIST, color=(208, 200, 184)),
@@ -300,7 +301,88 @@ def hamerschlag(G, gmin, gmean):
     return out
 
 
+CATHEDRAL_STONE = (210, 204, 190)  # Indiana limestone, a little weathered
+CROWN_PINNACLE = 8.0  # crown roof sits this far below the pinnacle tips
+
+
+def _lines(g):
+    if g.is_empty:
+        return []
+    if isinstance(g, LineString):
+        return [g]
+    if isinstance(g, MultiLineString):
+        return list(g.geoms)
+    return [l for gg in getattr(g, "geoms", []) for l in _lines(gg)]
+
+
+def cathedral(G, gmin, gmean, parts=None, with_spires=False):
+    """Cathedral of Learning from its Overture building parts (the setbacks), plus:
+    - projecting limestone piers every ~3.2 m on every exposed face of the tower and wings,
+      running past each parapet so the roof lines read as Gothic crenellation;
+    - pinnacles on the convex corners of every setback, tallest around the crown;
+    - the four-storey base (Commons Room) in tall pointed-arch windows.
+    """
+    parts = [p for p in (parts or []) if p[3] is not None and not p[3].is_empty]
+    if not parts:  # no part data: plain tower on the footprint
+        recs = [_rec(p, gmin - 1, gmean + 163, GOTHIC, CATHEDRAL_STONE) for p in polys(G)]
+        return (recs, []) if with_spires else recs
+    out, spires = [], []
+    tops = []
+    for h, mh, f, g, nm in parts:
+        h = h if h else (f or 4) * 3.8
+        if h > 150:
+            h -= CROWN_PINNACLE  # the 163 m (535 ft) height is to the tips of the crown pinnacles
+        top = gmean + h
+        base = gmean + mh if mh else gmin - 1
+        mat = GOTHIC_BASE if h < 20 else GOTHIC
+        for p in polys(g):
+            out.append(_rec(p, base, top, mat, CATHEDRAL_STONE))
+        tops.append((h, g))
+    for h, g in tops:
+        if h < 25:
+            continue
+        higher = unary_union([g2 for h2, g2 in tops if g2 is not g and h2 >= h - 0.5])
+        top = gmean + h
+        crown = h > 150 - CROWN_PINNACLE
+        for p in polys(g):
+            p = orient(p, 1)
+            exposed = p.exterior.difference(higher.buffer(0.4)) if not higher.is_empty else p.exterior
+            ex_lines = _lines(exposed)
+            for ln in ex_lines:
+                cs = list(ln.coords)
+                for a_, b_ in zip(cs, cs[1:]):
+                    L = math.dist(a_, b_)
+                    if L < 1.5:
+                        continue
+                    ux, uz = (b_[0] - a_[0]) / L, (b_[1] - a_[1]) / L
+                    nx, nz = uz, -ux  # right-hand normal: outward for a CCW ring
+                    n = max(1, round(L / 3.2))
+                    w, d = (0.55, 0.8) if not crown else (0.7, 1.0)
+                    for i in range(n + 1 if n > 1 else 1):
+                        t = (i / n) * L if n > 1 else L / 2
+                        if n > 1 and (i == 0 or i == n):
+                            continue  # corners get pinnacles instead
+                        cx, cz = a_[0] + ux * t, a_[1] + uz * t
+                        pier = Polygon([(cx + ux * s * w + nx * dd, cz + uz * s * w + nz * dd)
+                                        for s, dd in ((-1, -0.2), (1, -0.2), (1, d), (-1, d))])
+                        out.append(_rec(pier, gmin - 1, top + (2.4 if crown else 1.6),
+                                        PLAIN_STONE, CATHEDRAL_STONE))
+            # pinnacles on exposed convex corners
+            cs = list(p.exterior.coords)[:-1]
+            for i, v in enumerate(cs):
+                a_, b_ = cs[i - 1], cs[(i + 1) % len(cs)]
+                cross = (v[0] - a_[0]) * (b_[1] - v[1]) - (v[1] - a_[1]) * (b_[0] - v[0])
+                if cross <= 0 or min(math.dist(v, a_), math.dist(v, b_)) < 1.0:
+                    continue
+                if not any(ln.distance(Point(v)) < 0.2 for ln in ex_lines):  # corner hidden by a taller part
+                    continue
+                side, up, spike = (3.0, 4.0, CROWN_PINNACLE) if crown else ((2.2, 4.5, 10.0) if h > 60 else (1.8, 3.0, 7.0))
+                spires.append(dict(x=v[0], z=v[1], y0=top - 2.0, side=side, tower=top + up, top=top + spike))
+    return (out, spires) if with_spires else out
+
+
 BUILDERS = {
+    "Cathedral of Learning": cathedral,
     "Hillman Library": hillman,
     "Wesley W. Posvar Hall": posvar,
     "Petersen Events Center": petersen,
@@ -323,5 +405,7 @@ def build(name, G, gmin, gmean, with_spires=False, parts=None):
     f = BUILDERS[name]
     if f is heinz_chapel:
         return f(G, gmin, gmean, with_spires=with_spires)
+    if f is cathedral:
+        return f(G, gmin, gmean, parts=parts, with_spires=with_spires)
     recs = f(G, gmin, gmean, parts=parts) if f in TAKES_PARTS else f(G, gmin, gmean)
     return (recs, []) if with_spires else recs
